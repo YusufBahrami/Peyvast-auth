@@ -111,6 +111,13 @@ final class Settings {
 						'template_id'    => '',
 						'parameter_name' => 'Code',
 					),
+					'farazsms'                  => array(
+						'api_key'        => '',
+						'line_number'    => '',
+						'pattern_code'   => '',
+						'parameter_name' => 'code',
+						'message'        => '',
+					),
 					'ippanel'                   => array(
 						'api_key'        => '',
 						'pattern_code'   => '',
@@ -406,7 +413,7 @@ final class Settings {
 		$o['woocommerce']['save_phone']              = ! empty( $wc['save_phone'] );
 		$o['woocommerce']['phone_storage_format']    = self::allowed( $wc['phone_storage_format'] ?? '', array( 'country_code', 'leading_zero', 'raw' ), 'leading_zero' );
 
-		$sms_active                       = self::allowed( $in['providers']['sms']['active'] ?? '', array( 'none', 'kavenegar', 'melipayamak', 'msgway', 'smsir', 'ippanel', 'ippanel_username_password' ), 'none' );
+		$sms_active                       = self::allowed( $in['providers']['sms']['active'] ?? '', array( 'none', 'kavenegar', 'melipayamak', 'msgway', 'smsir', 'farazsms', 'ippanel', 'ippanel_username_password' ), 'none' );
 		$o['providers']['sms']['active']  = $sms_active;
 		$o['providers']['sms']['timeout'] = max( 5, min( 60, absint( $in['providers']['sms']['timeout'] ?? 10 ) ) );
 

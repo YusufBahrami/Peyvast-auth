@@ -165,7 +165,7 @@ final class RestRouter {
 				'args'                => array(
 					'nonce'    => $nonce,
 					'channel'  => array( 'type' => 'string', 'enum' => array( 'sms', 'email' ), 'default' => 'sms' ),
-					'provider' => array( 'type' => 'string', 'enum' => array( 'kavenegar', 'melipayamak', 'msgway', 'smsir', 'ippanel', 'ippanel_username_password', 'none' ) ),
+					'provider' => array( 'type' => 'string', 'enum' => array( 'kavenegar', 'melipayamak', 'msgway', 'smsir', 'farazsms', 'ippanel', 'ippanel_username_password', 'none' ) ),
 					'phone'    => self::text(),
 					'email'    => array( 'type' => 'string', 'sanitize_callback' => 'sanitize_email' ),
 				),

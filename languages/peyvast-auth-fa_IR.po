@@ -362,8 +362,8 @@ msgid "Enter your mobile number"
 msgstr "شماره همراه خود را وارد کنید"
 
 #: src/Domain/Authentication/AuthenticationCapabilities.php:78
-#: src/Presentation/Admin/SettingsPage.php:901
-#: src/Presentation/Admin/SettingsPage.php:921
+#: src/Presentation/Admin/SettingsPage.php:902
+#: src/Presentation/Admin/SettingsPage.php:929
 msgid "Username"
 msgstr "نام کاربری"
 
@@ -445,8 +445,8 @@ msgstr "لاگ احراز هویت پیوست"
 #: src/Integrations/Blocks/Integration.php:383
 #: src/Integrations/Bricks/AuthElement.php:906
 #: src/Presentation/Admin/SettingsPage.php:388
-#: src/Presentation/Admin/SettingsPage.php:902
-#: src/Presentation/Admin/SettingsPage.php:922
+#: src/Presentation/Admin/SettingsPage.php:903
+#: src/Presentation/Admin/SettingsPage.php:930
 #: src/Presentation/Frontend/AuthState.php:39
 msgid "Password"
 msgstr "رمز عبور"
@@ -1249,7 +1249,7 @@ msgstr ""
 "مرورگر بستگی دارد."
 
 #: src/Presentation/Admin/SettingsPage.php:458
-#: src/Presentation/Admin/SettingsPage.php:888
+#: src/Presentation/Admin/SettingsPage.php:889
 msgid ""
 "For automatic one-time code filling, your message must include the code after "
 "the domain; for example: @website.com #Code."
@@ -1964,6 +1964,7 @@ msgstr "ملی‌پیامک"
 #: src/Presentation/Admin/SettingsPage.php:881
 #: src/Presentation/Admin/SettingsPage.php:882
 #: src/Presentation/Admin/SettingsPage.php:883
+#: src/Presentation/Admin/SettingsPage.php:884
 msgid "Pattern-based verification delivery."
 msgstr "ارسال تأیید مبتنی بر الگو."
 
@@ -1976,148 +1977,163 @@ msgid "SMS.ir"
 msgstr "اس‌ام‌اس.آی‌آر"
 
 #: src/Presentation/Admin/SettingsPage.php:884
+msgid "Faraz SMS"
+msgstr "فراز اس‌ام‌اس"
+
+#: src/Presentation/Admin/SettingsPage.php:885
 msgid "IPPanel"
 msgstr "آی‌پی‌پنل"
 
-#: src/Presentation/Admin/SettingsPage.php:884
+#: src/Presentation/Admin/SettingsPage.php:885
 msgid "API key pattern delivery."
 msgstr "ارسال الگو با کلید API."
 
-#: src/Presentation/Admin/SettingsPage.php:885
+#: src/Presentation/Admin/SettingsPage.php:886
 msgid "IPPanel username/password"
 msgstr "آی‌پی‌پنل نام کاربری/رمز عبور"
 
-#: src/Presentation/Admin/SettingsPage.php:885
+#: src/Presentation/Admin/SettingsPage.php:886
 msgid "Username/password delivery."
 msgstr "ارسال با نام کاربری/رمز عبور."
 
-#: src/Presentation/Admin/SettingsPage.php:887
+#: src/Presentation/Admin/SettingsPage.php:888
 msgid "SMS providers"
 msgstr "ارائه‌دهندگان پیامک"
 
-#: src/Presentation/Admin/SettingsPage.php:887
+#: src/Presentation/Admin/SettingsPage.php:888
 msgid "One active provider with its own credentials."
 msgstr "یک ارائه دهنده فعال با اعتبارنامه های خاص خود."
 
-#: src/Presentation/Admin/SettingsPage.php:897
-#: src/Presentation/Admin/SettingsPage.php:906
-#: src/Presentation/Admin/SettingsPage.php:910
-#: src/Presentation/Admin/SettingsPage.php:915
+#: src/Presentation/Admin/SettingsPage.php:898
+#: src/Presentation/Admin/SettingsPage.php:907
+#: src/Presentation/Admin/SettingsPage.php:911
+#: src/Presentation/Admin/SettingsPage.php:916
+#: src/Presentation/Admin/SettingsPage.php:923
 msgid "API Key"
 msgstr "کلید API"
 
-#: src/Presentation/Admin/SettingsPage.php:898
+#: src/Presentation/Admin/SettingsPage.php:899
 msgid "Template name"
 msgstr "نام قالب"
 
-#: src/Presentation/Admin/SettingsPage.php:903
+#: src/Presentation/Admin/SettingsPage.php:904
 msgid "Template ID / body ID"
 msgstr "شناسه قالب / شناسه بدنه"
 
-#: src/Presentation/Admin/SettingsPage.php:907
-#: src/Presentation/Admin/SettingsPage.php:911
+#: src/Presentation/Admin/SettingsPage.php:908
+#: src/Presentation/Admin/SettingsPage.php:912
 msgid "Template ID"
 msgstr "شناسه قالب"
 
-#: src/Presentation/Admin/SettingsPage.php:912
-#: src/Presentation/Admin/SettingsPage.php:918
+#: src/Presentation/Admin/SettingsPage.php:913
+#: src/Presentation/Admin/SettingsPage.php:919
+#: src/Presentation/Admin/SettingsPage.php:926
 msgid "Pattern parameter name"
 msgstr "نام پارامتر الگو"
 
-#: src/Presentation/Admin/SettingsPage.php:916
+#: src/Presentation/Admin/SettingsPage.php:918
 #: src/Presentation/Admin/SettingsPage.php:924
+#: src/Presentation/Admin/SettingsPage.php:932
 msgid "Pattern code"
 msgstr "کد الگو"
 
 #: src/Presentation/Admin/SettingsPage.php:917
+msgid "Line number"
+msgstr "شماره خط"
+
+#: src/Presentation/Admin/SettingsPage.php:920
+msgid "Simple SMS text"
+msgstr "متن پیامک ساده"
+
+#: src/Presentation/Admin/SettingsPage.php:925
 msgid "Originator"
 msgstr "فرستنده"
 
-#: src/Presentation/Admin/SettingsPage.php:923
+#: src/Presentation/Admin/SettingsPage.php:931
 msgid "From"
 msgstr "از"
 
-#: src/Presentation/Admin/SettingsPage.php:925
+#: src/Presentation/Admin/SettingsPage.php:933
 msgid "Pattern variable name"
 msgstr "نام متغیر الگو"
 
-#: src/Presentation/Admin/SettingsPage.php:931
+#: src/Presentation/Admin/SettingsPage.php:939
 msgid "SMS delivery is not configured."
 msgstr "ارسال پیامک پیکربندی نشده است."
 
-#: src/Presentation/Admin/SettingsPage.php:931
+#: src/Presentation/Admin/SettingsPage.php:939
 msgid "Select a provider to enable SMS OTP delivery."
 msgstr "برای فعال کردن ارسال پیامک OTP، یک ارائه دهنده را انتخاب کنید."
 
-#: src/Presentation/Admin/SettingsPage.php:948
+#: src/Presentation/Admin/SettingsPage.php:956
 msgid "Leave blank to keep the saved secret."
 msgstr "برای حفظ مقدار ذخیره‌شده خالی بگذارید."
 
-#: src/Presentation/Admin/SettingsPage.php:955
+#: src/Presentation/Admin/SettingsPage.php:963
 msgid "Provider test"
 msgstr "آزمایش ارائه‌دهنده"
 
-#: src/Presentation/Admin/SettingsPage.php:955
+#: src/Presentation/Admin/SettingsPage.php:963
 msgid "Sends a real OTP through the selected provider."
 msgstr "یک OTP واقعی را از طریق ارائه دهنده انتخاب شده ارسال می کند."
 
-#: src/Presentation/Admin/SettingsPage.php:955
+#: src/Presentation/Admin/SettingsPage.php:963
 msgid "Test mobile number"
 msgstr "شماره همراه آزمایشی"
 
-#: src/Presentation/Admin/SettingsPage.php:955
-#: src/Presentation/Admin/SettingsPage.php:978
+#: src/Presentation/Admin/SettingsPage.php:963
+#: src/Presentation/Admin/SettingsPage.php:986
 msgid "Send test OTP"
 msgstr "ارسال OTP آزمایشی"
 
-#: src/Presentation/Admin/SettingsPage.php:958
+#: src/Presentation/Admin/SettingsPage.php:966
 msgid "HTTP request timeout (seconds)"
 msgstr "مهلت درخواست HTTP (ثانیه)"
 
-#: src/Presentation/Admin/SettingsPage.php:962
+#: src/Presentation/Admin/SettingsPage.php:970
 msgid "Timeout for provider HTTP requests."
 msgstr "مهلت درخواست‌های HTTP ارائه‌دهنده به پایان رسیده است."
 
-#: src/Presentation/Admin/SettingsPage.php:971
+#: src/Presentation/Admin/SettingsPage.php:979
 msgid "Email provider"
 msgstr "ارائه‌دهنده ایمیل"
 
-#: src/Presentation/Admin/SettingsPage.php:971
+#: src/Presentation/Admin/SettingsPage.php:979
 msgid "Built-in WordPress mail delivery and the OTP email template."
 msgstr "سیستم ارسال ایمیل داخلی وردپرس و قالب ایمیل OTP."
 
-#: src/Presentation/Admin/SettingsPage.php:973
+#: src/Presentation/Admin/SettingsPage.php:981
 msgid "Sender name"
 msgstr "نام فرستنده"
 
-#: src/Presentation/Admin/SettingsPage.php:973
+#: src/Presentation/Admin/SettingsPage.php:981
 msgid "Defaults to the site name."
 msgstr "به طور پیشفرض از نام سایت استفاده میکند."
 
-#: src/Presentation/Admin/SettingsPage.php:974
+#: src/Presentation/Admin/SettingsPage.php:982
 msgid "Sender address"
 msgstr "آدرس فرستنده"
 
-#: src/Presentation/Admin/SettingsPage.php:974
+#: src/Presentation/Admin/SettingsPage.php:982
 msgid "Defaults to noreply@{site_domain}."
 msgstr "به طور پیش‌فرض روی noreply@{site_domain} تنظیم شده است."
 
-#: src/Presentation/Admin/SettingsPage.php:976
+#: src/Presentation/Admin/SettingsPage.php:984
 msgid "Subject"
 msgstr "موضوع"
 
-#: src/Presentation/Admin/SettingsPage.php:976
+#: src/Presentation/Admin/SettingsPage.php:984
 msgid ""
 "Placeholders: {otp}, {expiration}, {site_name}, {email}. Empty uses the default."
 msgstr ""
 "متغیرها: {otp}، {expiration}، {site_name}، {email}. مقدار خالی یعنی استفاده از "
 "پیش‌فرض."
 
-#: src/Presentation/Admin/SettingsPage.php:977
+#: src/Presentation/Admin/SettingsPage.php:985
 msgid "Body"
 msgstr "بدنه"
 
-#: src/Presentation/Admin/SettingsPage.php:977
+#: src/Presentation/Admin/SettingsPage.php:985
 msgid ""
 "Placeholders: {otp}, {expiration}, {site_name}, {email}. Empty body uses the "
 "generated default template."
@@ -2125,17 +2141,17 @@ msgstr ""
 "جای‌گزین‌ها: {otp}, {expiration}, {site_name}, {email}. متن خالی از قالب پیش‌فرض "
 "تولیدشده استفاده می‌کند."
 
-#: src/Presentation/Admin/SettingsPage.php:978
+#: src/Presentation/Admin/SettingsPage.php:986
 msgid "Email provider test"
 msgstr "آزمایش ارائه‌دهنده ایمیل"
 
-#: src/Presentation/Admin/SettingsPage.php:978
+#: src/Presentation/Admin/SettingsPage.php:986
 msgid "Sends a real OTP through WordPress mail to the address you enter."
 msgstr ""
 "یک رمز یک‌بار مصرف واقعی را از طریق ایمیل وردپرس به آدرسی که وارد می‌کنید ارسال "
 "می‌کند."
 
-#: src/Presentation/Admin/SettingsPage.php:978
+#: src/Presentation/Admin/SettingsPage.php:986
 msgid "Test email address"
 msgstr "آدرس ایمیل را آزمایش کنید"
 

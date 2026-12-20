@@ -18,6 +18,8 @@ Custom templates are therefore not rewritten to Persian or RTL. Only the OTP val
 
 SMS configuration remains under `providers.sms` and `providers.sms_credentials`. Email configuration is stored under `providers.email`. The default sender name is the current site name; the default sender address is `noreply@{site_domain}` derived from the current WordPress site URL.
 
+Supported SMS providers are Kavenegar, Melipayamak, Msgway, SMS.ir, and Faraz SMS (`farazsms`). Faraz SMS uses the official REST API at `https://api.iranpayamak.com` and authenticates with the case-sensitive `Api-Key` header. OTP delivery uses `POST /ws/v1/sms/pattern` with the configured pattern code, line number, and pattern parameter name (default `code`). When the pattern code is empty, the adapter falls back to `POST /ws/v1/sms/simple` and sends the configured simple SMS text, replacing `{otp}` with the verification code. Official Faraz SMS documentation: [https://docs.farazsms.com](https://docs.farazsms.com).
+
 The administrative `settings` endpoint accepts the same `peyvast_auth_settings[providers][email]` structure as the settings UI. The `test-provider` endpoint accepts `channel=sms` for SMS tests or `channel=email` with an `email` recipient for WordPress mail tests. The `peyvast_auth_settings` REST argument is an object and preserves the nested settings structure; authorization, nonce verification, and `Settings::sanitize()` remain server-side enforcement boundaries.
 
 ### WordPress user profile phone

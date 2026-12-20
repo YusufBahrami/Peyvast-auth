@@ -6,6 +6,7 @@ use Peyvast\Auth\Infrastructure\Logging\Logger;
 use Peyvast\Auth\Infrastructure\Providers\Email\WordPressMail;
 use Peyvast\Auth\Infrastructure\Providers\SMS\IpPanel;
 use Peyvast\Auth\Infrastructure\Providers\SMS\IpPanelUsernamePassword;
+use Peyvast\Auth\Infrastructure\Providers\SMS\Farazsms;
 use Peyvast\Auth\Infrastructure\Providers\SMS\Kavenegar;
 use Peyvast\Auth\Infrastructure\Providers\SMS\Melipayamak;
 use Peyvast\Auth\Infrastructure\Providers\SMS\Msgway;
@@ -25,6 +26,8 @@ final class ProviderManager {
 				return new Msgway();
 			case 'smsir':
 				return new SmsIr();
+			case 'farazsms':
+				return new Farazsms();
 			case 'ippanel':
 				return new IpPanel();
 			case 'ippanel_username_password':

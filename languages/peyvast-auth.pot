@@ -345,8 +345,8 @@ msgid "Enter your mobile number"
 msgstr ""
 
 #: src/Domain/Authentication/AuthenticationCapabilities.php:78
-#: src/Presentation/Admin/SettingsPage.php:901
-#: src/Presentation/Admin/SettingsPage.php:921
+#: src/Presentation/Admin/SettingsPage.php:902
+#: src/Presentation/Admin/SettingsPage.php:929
 msgid "Username"
 msgstr ""
 
@@ -414,8 +414,8 @@ msgstr ""
 #: src/Integrations/Blocks/Integration.php:383
 #: src/Integrations/Bricks/AuthElement.php:906
 #: src/Presentation/Admin/SettingsPage.php:388
-#: src/Presentation/Admin/SettingsPage.php:902
-#: src/Presentation/Admin/SettingsPage.php:922
+#: src/Presentation/Admin/SettingsPage.php:903
+#: src/Presentation/Admin/SettingsPage.php:930
 #: src/Presentation/Frontend/AuthState.php:39
 msgid "Password"
 msgstr ""
@@ -1180,7 +1180,7 @@ msgid "Uses the standard one-time-code autocomplete; autofill depends on browser
 msgstr ""
 
 #: src/Presentation/Admin/SettingsPage.php:458
-#: src/Presentation/Admin/SettingsPage.php:888
+#: src/Presentation/Admin/SettingsPage.php:889
 msgid "For automatic one-time code filling, your message must include the code after the domain; for example: @website.com #Code."
 msgstr ""
 
@@ -1803,6 +1803,7 @@ msgstr ""
 #: src/Presentation/Admin/SettingsPage.php:881
 #: src/Presentation/Admin/SettingsPage.php:882
 #: src/Presentation/Admin/SettingsPage.php:883
+#: src/Presentation/Admin/SettingsPage.php:884
 msgid "Pattern-based verification delivery."
 msgstr ""
 
@@ -1815,157 +1816,172 @@ msgid "SMS.ir"
 msgstr ""
 
 #: src/Presentation/Admin/SettingsPage.php:884
+msgid "Faraz SMS"
+msgstr ""
+
+#: src/Presentation/Admin/SettingsPage.php:885
 msgid "IPPanel"
 msgstr ""
 
-#: src/Presentation/Admin/SettingsPage.php:884
+#: src/Presentation/Admin/SettingsPage.php:885
 msgid "API key pattern delivery."
 msgstr ""
 
-#: src/Presentation/Admin/SettingsPage.php:885
+#: src/Presentation/Admin/SettingsPage.php:886
 msgid "IPPanel username/password"
 msgstr ""
 
-#: src/Presentation/Admin/SettingsPage.php:885
+#: src/Presentation/Admin/SettingsPage.php:886
 msgid "Username/password delivery."
 msgstr ""
 
-#: src/Presentation/Admin/SettingsPage.php:887
+#: src/Presentation/Admin/SettingsPage.php:888
 msgid "SMS providers"
 msgstr ""
 
-#: src/Presentation/Admin/SettingsPage.php:887
+#: src/Presentation/Admin/SettingsPage.php:888
 msgid "One active provider with its own credentials."
 msgstr ""
 
-#: src/Presentation/Admin/SettingsPage.php:897
-#: src/Presentation/Admin/SettingsPage.php:906
-#: src/Presentation/Admin/SettingsPage.php:910
-#: src/Presentation/Admin/SettingsPage.php:915
+#: src/Presentation/Admin/SettingsPage.php:898
+#: src/Presentation/Admin/SettingsPage.php:907
+#: src/Presentation/Admin/SettingsPage.php:911
+#: src/Presentation/Admin/SettingsPage.php:916
+#: src/Presentation/Admin/SettingsPage.php:923
 msgid "API Key"
 msgstr ""
 
-#: src/Presentation/Admin/SettingsPage.php:898
+#: src/Presentation/Admin/SettingsPage.php:899
 msgid "Template name"
 msgstr ""
 
-#: src/Presentation/Admin/SettingsPage.php:903
+#: src/Presentation/Admin/SettingsPage.php:904
 msgid "Template ID / body ID"
 msgstr ""
 
-#: src/Presentation/Admin/SettingsPage.php:907
-#: src/Presentation/Admin/SettingsPage.php:911
+#: src/Presentation/Admin/SettingsPage.php:908
+#: src/Presentation/Admin/SettingsPage.php:912
 msgid "Template ID"
 msgstr ""
 
-#: src/Presentation/Admin/SettingsPage.php:912
-#: src/Presentation/Admin/SettingsPage.php:918
+#: src/Presentation/Admin/SettingsPage.php:913
+#: src/Presentation/Admin/SettingsPage.php:919
+#: src/Presentation/Admin/SettingsPage.php:926
 msgid "Pattern parameter name"
 msgstr ""
 
-#: src/Presentation/Admin/SettingsPage.php:916
+#: src/Presentation/Admin/SettingsPage.php:918
 #: src/Presentation/Admin/SettingsPage.php:924
+#: src/Presentation/Admin/SettingsPage.php:932
 msgid "Pattern code"
 msgstr ""
 
 #: src/Presentation/Admin/SettingsPage.php:917
-msgid "Originator"
+msgid "Line number"
 msgstr ""
 
-#: src/Presentation/Admin/SettingsPage.php:923
-msgid "From"
+#: src/Presentation/Admin/SettingsPage.php:920
+msgid "Simple SMS text"
 msgstr ""
 
 #: src/Presentation/Admin/SettingsPage.php:925
+msgid "Originator"
+msgstr ""
+
+#: src/Presentation/Admin/SettingsPage.php:931
+msgid "From"
+msgstr ""
+
+#: src/Presentation/Admin/SettingsPage.php:933
 msgid "Pattern variable name"
 msgstr ""
 
-#: src/Presentation/Admin/SettingsPage.php:931
+#: src/Presentation/Admin/SettingsPage.php:939
 msgid "SMS delivery is not configured."
 msgstr ""
 
-#: src/Presentation/Admin/SettingsPage.php:931
+#: src/Presentation/Admin/SettingsPage.php:939
 msgid "Select a provider to enable SMS OTP delivery."
 msgstr ""
 
-#: src/Presentation/Admin/SettingsPage.php:948
+#: src/Presentation/Admin/SettingsPage.php:956
 msgid "Leave blank to keep the saved secret."
 msgstr ""
 
-#: src/Presentation/Admin/SettingsPage.php:955
+#: src/Presentation/Admin/SettingsPage.php:963
 msgid "Provider test"
 msgstr ""
 
-#: src/Presentation/Admin/SettingsPage.php:955
+#: src/Presentation/Admin/SettingsPage.php:963
 msgid "Sends a real OTP through the selected provider."
 msgstr ""
 
-#: src/Presentation/Admin/SettingsPage.php:955
+#: src/Presentation/Admin/SettingsPage.php:963
 msgid "Test mobile number"
 msgstr ""
 
-#: src/Presentation/Admin/SettingsPage.php:955
-#: src/Presentation/Admin/SettingsPage.php:978
+#: src/Presentation/Admin/SettingsPage.php:963
+#: src/Presentation/Admin/SettingsPage.php:986
 msgid "Send test OTP"
 msgstr ""
 
-#: src/Presentation/Admin/SettingsPage.php:958
+#: src/Presentation/Admin/SettingsPage.php:966
 msgid "HTTP request timeout (seconds)"
 msgstr ""
 
-#: src/Presentation/Admin/SettingsPage.php:962
+#: src/Presentation/Admin/SettingsPage.php:970
 msgid "Timeout for provider HTTP requests."
 msgstr ""
 
-#: src/Presentation/Admin/SettingsPage.php:971
+#: src/Presentation/Admin/SettingsPage.php:979
 msgid "Email provider"
 msgstr ""
 
-#: src/Presentation/Admin/SettingsPage.php:971
+#: src/Presentation/Admin/SettingsPage.php:979
 msgid "Built-in WordPress mail delivery and the OTP email template."
 msgstr ""
 
-#: src/Presentation/Admin/SettingsPage.php:973
+#: src/Presentation/Admin/SettingsPage.php:981
 msgid "Sender name"
 msgstr ""
 
-#: src/Presentation/Admin/SettingsPage.php:973
+#: src/Presentation/Admin/SettingsPage.php:981
 msgid "Defaults to the site name."
 msgstr ""
 
-#: src/Presentation/Admin/SettingsPage.php:974
+#: src/Presentation/Admin/SettingsPage.php:982
 msgid "Sender address"
 msgstr ""
 
-#: src/Presentation/Admin/SettingsPage.php:974
+#: src/Presentation/Admin/SettingsPage.php:982
 msgid "Defaults to noreply@{site_domain}."
 msgstr ""
 
-#: src/Presentation/Admin/SettingsPage.php:976
+#: src/Presentation/Admin/SettingsPage.php:984
 msgid "Subject"
 msgstr ""
 
-#: src/Presentation/Admin/SettingsPage.php:976
+#: src/Presentation/Admin/SettingsPage.php:984
 msgid "Placeholders: {otp}, {expiration}, {site_name}, {email}. Empty uses the default."
 msgstr ""
 
-#: src/Presentation/Admin/SettingsPage.php:977
+#: src/Presentation/Admin/SettingsPage.php:985
 msgid "Body"
 msgstr ""
 
-#: src/Presentation/Admin/SettingsPage.php:977
+#: src/Presentation/Admin/SettingsPage.php:985
 msgid "Placeholders: {otp}, {expiration}, {site_name}, {email}. Empty body uses the generated default template."
 msgstr ""
 
-#: src/Presentation/Admin/SettingsPage.php:978
+#: src/Presentation/Admin/SettingsPage.php:986
 msgid "Email provider test"
 msgstr ""
 
-#: src/Presentation/Admin/SettingsPage.php:978
+#: src/Presentation/Admin/SettingsPage.php:986
 msgid "Sends a real OTP through WordPress mail to the address you enter."
 msgstr ""
 
-#: src/Presentation/Admin/SettingsPage.php:978
+#: src/Presentation/Admin/SettingsPage.php:986
 msgid "Test email address"
 msgstr ""
 

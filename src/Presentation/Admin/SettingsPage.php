@@ -881,6 +881,7 @@ final class SettingsPage {
 			'melipayamak'               => array( __( 'Melipayamak', 'peyvast-auth' ), __( 'Pattern-based verification delivery.', 'peyvast-auth' ) ),
 			'msgway'                    => array( __( 'Msgway', 'peyvast-auth' ), __( 'Pattern-based verification delivery.', 'peyvast-auth' ) ),
 			'smsir'                     => array( __( 'SMS.ir', 'peyvast-auth' ), __( 'Pattern-based verification delivery.', 'peyvast-auth' ) ),
+			'farazsms'                  => array( __( 'Faraz SMS', 'peyvast-auth' ), __( 'Pattern-based verification delivery.', 'peyvast-auth' ) ),
 			'ippanel'                   => array( __( 'IPPanel', 'peyvast-auth' ), __( 'API key pattern delivery.', 'peyvast-auth' ) ),
 			'ippanel_username_password' => array( __( 'IPPanel username/password', 'peyvast-auth' ), __( 'Username/password delivery.', 'peyvast-auth' ) ),
 		);
@@ -910,6 +911,13 @@ final class SettingsPage {
 				'api_key'        => array( __( 'API Key', 'peyvast-auth' ), 'password' ),
 				'template_id'    => array( __( 'Template ID', 'peyvast-auth' ), 'text' ),
 				'parameter_name' => array( __( 'Pattern parameter name', 'peyvast-auth' ), 'text' ),
+			),
+			'farazsms'                  => array(
+				'api_key'        => array( __( 'API Key', 'peyvast-auth' ), 'password' ),
+				'line_number'    => array( __( 'Line number', 'peyvast-auth' ), 'text' ),
+				'pattern_code'   => array( __( 'Pattern code', 'peyvast-auth' ), 'text' ),
+				'parameter_name' => array( __( 'Pattern parameter name', 'peyvast-auth' ), 'text' ),
+				'message'        => array( __( 'Simple SMS text', 'peyvast-auth' ), 'text' ),
 			),
 			'ippanel'                   => array(
 				'api_key'        => array( __( 'API Key', 'peyvast-auth' ), 'password' ),
