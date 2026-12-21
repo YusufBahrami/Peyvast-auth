@@ -1,6 +1,6 @@
 # Peyvast Auth Architecture
 
-> **Document status:** Peyvast Auth 1.1.0 (2026-12-21)
+> **Document status:** Peyvast Auth 1.1.1 (2026-12-21)
 
 ## Scope
 
@@ -8,7 +8,7 @@ Peyvast Auth is a WordPress plugin organized around domain rules, application us
 
 ## Bootstrap and lifecycle
 
-The bootstrap defines version `1.1.0`, the text domain `peyvast-auth`, filesystem/URL constants, the settings option name, and five canonical table constants (including the OTP delivery queue). It loads the bundled Action Scheduler bootstrap from `lib/action-scheduler` at plugin load time — registering the bundled version and letting Action Scheduler itself select the newest registered runtime version, so the plugin coexists with WooCommerce or any other plugin that bundles Action Scheduler. It registers a PSR-4-like local autoloader mapping `Peyvast\Auth\X\Y` to `src/X/Y.php`, activation/deactivation callbacks, and the `plugins_loaded` boot callback.
+The bootstrap defines version `1.1.1`, the text domain `peyvast-auth`, filesystem/URL constants, the settings option name, and five canonical table constants (including the OTP delivery queue). It loads the bundled Action Scheduler bootstrap from `lib/action-scheduler` at plugin load time — registering the bundled version and letting Action Scheduler itself select the newest registered runtime version, so the plugin coexists with WooCommerce or any other plugin that bundles Action Scheduler. It registers a PSR-4-like local autoloader mapping `Peyvast\Auth\X\Y` to `src/X/Y.php`, activation/deactivation callbacks, and the `plugins_loaded` boot callback.
 
 `Core\Plugin::boot()` runs once. It registers the runtime database-engine notice, starts the guest session and phone identity index, wires the scheduler layer and recurring actions, registers privacy hooks, settings, migration services, admin UI, REST routes, frontend assets, WooCommerce, Bricks, Blocks, and redirect behavior.
 
@@ -24,7 +24,8 @@ The bootstrap defines version `1.1.0`, the text domain `peyvast-auth`, filesyste
 - `Scheduler::HOOK_PHONE_INDEX_REBUILD` (chained single actions) — identity-index rebuild batches.
 - `Scheduler::HOOK_MIGRATION_WATCHDOG` (recurring, daily) — re-arms a stalled migration/index chain.
 - `Scheduler::HOOK_LAZY_PHONE_MIGRATION` (async) — background lazy phone migration.
-- `Scheduler::HOOK_DELIVER_OTP` (single actions) — asynchronous provider delivery for OTP transactions queued by versions before 1.0.1. version 1.0.1 OTP requests deliver inside the request and never enqueue this action.
+- `Scheduler::HOOK_DELIVER_EMAIL_COPY` (async) — non-blocking secondary OTP email copy delivery after primary SMS succeeds, reading encrypted staging and preserving the originating `request_id`.
+- `Scheduler::HOOK_DELIVER_OTP` (single actions) — legacy asynchronous provider delivery for OTP transactions queued by versions before 1.0.1; current OTP requests deliver primary channels inside the request and never enqueue this action.
 
 Every job is idempotent and bounded; retries use unique action arguments with exponential backoff; duplicate workers are prevented by database locks.
 
@@ -47,14 +48,14 @@ Every job is idempotent and bounded; retries use unique action arguments with ex
 
 ### Application
 
-- `Application\OTP\OtpService`: parse identifiers, resolve accounts, apply capabilities/security, create challenges, deliver the code synchronously through the provider layer, verify codes, and issue verification tokens. Unknown email logins and unknown reset identifiers receive success-shaped neutral responses (no storage, no delivery) to prevent account enumeration.
+- `Application\OTP\OtpService`: parse identifiers, resolve accounts, apply capabilities/security, create challenges, deliver primary OTPs synchronously through the provider layer (with optional secondary email copies offloaded asynchronously), verify codes (including optional single-request `complete_login`), and issue verification tokens. Unknown email logins and unknown reset identifiers receive success-shaped neutral responses (no storage, no delivery) to prevent account enumeration.
 - `Application\Password\PasswordService`: password login and verified password reset. Login runs `wp_authenticate_user` plus the full core `authenticate` chain seeded with the verified user; reset holds the token in a recoverable processing state until the password is persisted, verified, and sessions revoked.
 - `Application\Registration\RegistrationService`: locked account creation, metadata/index persistence, session creation, and compensating cleanup. The verified token stays in the processing state until every coupled write succeeds, and is released on every pre-finalization failure path.
-- `Application\Authentication\AuthenticationSessionService`: WordPress session creation (enforcing `authentication.stay_signed_in.mode` and firing `wp_login` and `peyvast_auth_user_logged_in`), OTP token consumption, redirect selection, and optional lazy phone migration.
+- `Application\Authentication\AuthenticationSessionService`: WordPress session creation (enforcing `authentication.stay_signed_in.mode` and firing `wp_login` and `peyvast_auth_user_logged_in`), single-request and token-based OTP login consumption, redirect selection, and optional lazy phone migration.
 - `Application\Authentication\GoogleAuthenticationService`: Google JWT and JWKS verification.
-- `Application\Migration`: configured user-meta phone migration, chained batch scheduling, status, named-lock serialization for migration state, and identity-index rebuild coordination.
-- `Infrastructure\Scheduling\Scheduler`: centralized Action Scheduler ownership, recurring-job lifecycle, and unique scheduling.
-- `Infrastructure\Scheduling\OtpDeliveryHandler`: the single provider-delivery implementation. `deliver_now()` performs one challenge-validated delivery attempt inside the current request (the 1.0.1 path) and returns an explicit success/failure result; `deliver()` drains actions queued by earlier versions with idempotency and bounded retries. All configured channels are mandatory in both paths: a failed channel is retried independently on the queued path (the payload is rewritten to the remaining channels), and the challenge is invalidated once a channel permanently fails.
+- `Application\Migration`: configured user-meta phone migration, chained batch scheduling, pause/resume/cancel controls, status, named-lock serialization for migration state, and identity-index rebuild coordination.
+- `Infrastructure\Scheduling\Scheduler`: centralized Action Scheduler ownership, recurring-job lifecycle, maintenance cleanup, and unique scheduling.
+- `Infrastructure\Scheduling\OtpDeliveryHandler`: the single provider-delivery implementation. `deliver_now()` runs primary channel delivery inside the current request (`sms` for phone, `email` for email, `sms` or synchronous `email` fallback for dual-channel `user_login`), returns explicit success/failure based on primary delivery, and queues any optional secondary email copy on phone/dual-channel OTPs to `deliver_secondary_email()` via `Scheduler::HOOK_DELIVER_EMAIL_COPY` (preventing SMTP failures from blocking or invalidating valid SMS challenges); `deliver()` drains legacy actions queued before 1.0.1 with idempotency and bounded retries.
 
 ### Email delivery and templates
 
@@ -67,7 +68,7 @@ The adapter passes `Content-Type: text/html; charset=UTF-8` directly to `wp_mail
 ### Infrastructure
 
 - `Infrastructure\Persistence\OtpChallengeStore`: challenge CRUD, cooldown lookup, row locking, verification, token processing, consumption, and bounded purge.
-- `Infrastructure\Persistence\OtpDeliveryStore`: AES-256-GCM encrypted at-rest staging store for OTP delivery (and the delivery queue for transactions created before 1.0.1), with retry accounting and orphan cleanup. Encryption keys derive from `wp_salt('auth')` (deployment secrets, never a database-stored option).
+- `Infrastructure\Persistence\OtpDeliveryStore`: AES-256-GCM encrypted at-rest staging store for OTP delivery (including async secondary email copy staging and the legacy queue for transactions created before 1.0.1), with retry accounting and orphan cleanup. Encryption keys derive from `wp_salt('auth')` (deployment secrets, never a database-stored option).
 - `Infrastructure\Persistence\PhoneIdentityIndex`: primary/configured-source index maintenance and chained rebuild jobs.
 - `Infrastructure\Persistence\SecurityStateStore`: atomic security bucket state.
 - `Infrastructure\Persistence\DatabaseLock`: MySQL named locks derived from a site secret, with an in-process serialization fallback when the native `GET_LOCK()` function is unavailable (for example under Studio's SQLite layer).
@@ -124,13 +125,13 @@ Settings, cache keys, scheduled hooks, cookies, DOM identifiers, and plugin meta
 
 Activation creates/updates the five InnoDB tables with `dbDelta`, verifies required columns/indexes, installs defaults, creates the identifier HMAC key, and persists the background index state; Action Scheduler jobs are enqueued after scheduler initialization. A recurring schema watchdog re-runs the same table creation and schema verification and records schema health. Deactivation cancels only Peyvast Auth-owned Action Scheduler actions and preserves data. Uninstall removes data only when enabled in settings, including options (such as migration cancellation state), transients, scheduled actions, tables, phone metadata, related OTP rows, delivery rows, identity rows, and user logs. Production deployments should use MySQL or MariaDB; Studio's SQLite layer is intended for local development compatibility.
 
-## 1.0.1 Production Runtime / Performance Notes
+## Production Runtime / Performance Notes
 
-- Peyvast Auth 1.0.1 is a single-site plugin. WordPress Multisite is explicitly unsupported and activation is rejected on Multisite.
-- Action Scheduler APIs are used only after `action_scheduler_init`. Activation creates/verifies schema and persists rebuild state, but does not enqueue actions before scheduler initialization.
+- Peyvast Auth is a single-site plugin. WordPress Multisite is explicitly unsupported and activation is rejected on Multisite.
+- Action Scheduler APIs are used only after `action_scheduler_init`. Activation creates/verifies schema and persists rebuild state, advances empty/small index builds synchronously via `PhoneIdentityIndex::ensure_ready_for_migration()`, and does not enqueue actions before scheduler initialization.
 - The phone identity index has separate schema/runtime states: `schema_missing`, `schema_invalid`, `index_building`, `index_ready`, `index_failed`, and `scheduler_unavailable`.
 - Phone identity rebuild is background-only and uses bounded keyset pagination on `wp_usermeta.umeta_id`; it does not use OFFSET pagination or per-batch full `COUNT(*)` scans.
 - Primary and configured legacy phone rebuilds select the authoritative first meta row per user and process each batch in a bounded transaction. This prevents stale rebuild writes from racing concurrent user-meta changes.
 - Authentication does not rebuild or scan the phone index. During an index rebuild, phone-shaped usernames remain a bounded fallback; normal indexed phone resolution uses the dedicated identity table.
-- Initial OTP provider delivery is synchronous: `send-otp` returns only after the attempt settles, so the user-visible latency is application processing plus provider latency, with no queue dispatch delay. `delivery-status` and its bounded polling remain available for transactions queued by versions before 1.0.1; the frontend only polls when a response reports `queued`/`retrying`.
-- Dual phone OTP delivery exposes channel presence but never exposes the server-derived account email address. Server-derived email destinations are masked by the presentation layer.
+- Primary OTP provider delivery is synchronous: `send-otp` returns only after the primary channel settles, so the user-visible latency is application processing plus primary provider latency without queue dispatch delay, while optional secondary email copies on phone/dual-channel OTPs run asynchronously via `HOOK_DELIVER_EMAIL_COPY`. Existing-account OTP logins verify and authenticate in one `verify-otp` REST request (`complete_login: true`). `delivery-status` and its bounded polling remain available only for legacy queued challenges (`queued`/`retrying`).
+- Dual phone OTP delivery exposes channel presence (`channels`) and masked email details without exposing the raw server-derived account email address.

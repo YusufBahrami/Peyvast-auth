@@ -1,8 +1,8 @@
 # Controller Audit
 
-Status: static code audit of the Peyvast Auth 1.1.0 workspace. Bricks controls remain in the Content tab. "Connected" means the control key is consumed by the renderer or a CSS binding targets emitted markup; it is not a claim of live Builder verification.
+Status: static code audit of the Peyvast Auth 1.1.1 workspace. Bricks controls remain in the Content tab. "Connected" means the control key is consumed by the renderer or a CSS binding targets emitted markup; it is not a claim of live Builder verification.
 
-The Bricks integration also exposes `{peyvast_auth_current_url}` as a dynamic-data tag. It returns the current WordPress request URL, including the path and query string (excluding any transient `peyvast_auth_refresh` query parameter); the server cannot read browser-only URL fragments.
+The Bricks integration also exposes `{peyvast_auth_current_url}` (current WordPress request URL excluding any transient `peyvast_auth_refresh` query parameter; browser-only URL fragments are unavailable server-side) and `{peyvast_auth_logout_url}` (centralized nonced logout URL for logged-in users, supporting `:redirect` and `:current` arguments) as dynamic-data tags.
 
 ## Bricks Authentication Element
 

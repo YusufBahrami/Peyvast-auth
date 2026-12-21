@@ -38,6 +38,7 @@ foreach ( array(
 	'peyvast_auth_phone_identity_index_state',
 	'peyvast_auth_phone_identity_index_generation',
 	'peyvast_auth_schema_health',
+	'peyvast_auth_provider_balances',
 ) as $option ) {
 	delete_option( $option );
 }

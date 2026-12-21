@@ -5,7 +5,7 @@ WordPress: 6.8+
 Requires at least: 6.8
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 1.1.0
+Stable tag: 1.1.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -27,11 +27,11 @@ Peyvast Auth brings modern, phone-first authentication to WordPress. Visitors si
 = Built for your stack =
 
 * Server-rendered Blocks and Bricks elements with editor controls, dynamic data support, and styling options for the "Stay signed in" checkbox
-* Optional Data Layer tracking (`window.dataLayer` `login` and `sign_up` events, plus `user_id` cookie/localStorage persistence) configured under the Data Layer settings tab
-* Bricks dynamic tag `{peyvast_auth_current_url}` for the current request URL, including UTF-8 paths and query strings
+* Optional Data Layer tracking (`window.dataLayer` `login` and `sign_up` events, with immediate same-page or post-redirect firing, plus `user_id` cookie/localStorage persistence) configured under the Data Layer settings tab
+* Bricks dynamic tags `{peyvast_auth_current_url}` and `{peyvast_auth_logout_url}`, plus native WordPress Navigation Menu `Logout` item (`Appearance → Menus → Peyvast Auth → Logout`)
 * Back buttons return to the previous authentication stage, or to the previous page from the initial stage
 * WooCommerce integration: customer phone synchronization, account/checkout/order-receipt redirects, and HPOS compatibility
-* Pluggable SMS and email provider adapters, configured under the Providers settings with a built-in test endpoint
+* Pluggable SMS and email provider adapters (Kavenegar, Melipayamak, Msgway, Sms.ir, IPPanel API-key/username-password, FarazSMS pattern API, and WordPress Mail), configured under Providers settings with a built-in test endpoint
 * Customizable HTML OTP email template with locale-aware document direction and no forced Persian/RTL markup
 * Tools to migrate existing users to verified phone numbers
 * Translation-ready, including a bundled Persian language pack
@@ -45,7 +45,7 @@ The current-URL dynamic tag is rendered server-side; URL fragments (`#...`) are 
 * Guest nonce identities use a negative namespace, and guest challenges are bound to an HttpOnly, SameSite cookie
 * Server-side rate limiting with IP, network, and identifier buckets, threshold-correct fixed-window enforcement, and progressive blocking
 * Enumeration-neutral responses: unknown email logins and unknown reset identifiers return a success-shaped response with nothing stored or sent
-* Initial OTP delivery happens inside the request and all configured delivery channels are mandatory: the OTP stage appears only after every configured channel accepted the code, and a failed send returns a real error instead of a queued action
+* Primary OTP delivery happens inside the request so the verification stage opens only after the primary channel accepted the code (returning a real error on failure), while optional secondary email copies on phone/dual-channel OTPs dispatch asynchronously so SMTP delays never block SMS login
 * Redirect page IDs are validated against published/private pages and custom URLs are restricted to the local site
 * "Stay signed in" mode (`always`, `user_choice`, `never`) and duration (`1–365` days) are enforced server-side during session creation and auth-cookie expiration filtering
 * Authentication pages and post-login refresh redirects (`peyvast_auth_refresh`) send targeted no-cache directives, and REST responses send `Cache-Control: no-store`, without clearing site-wide caches on user login
@@ -53,7 +53,7 @@ The current-URL dynamic tag is rendered server-side; URL fragments (`#...`) are 
 * Provider credentials are sanitized, never sent in request URLs, never returned in API responses, and redacted from diagnostics; delivery encryption keys derive from the WordPress deployment secrets, not the database
 * Privacy export and erasure for phone data, aligned with WordPress privacy tools
 
-Activation creates five dedicated InnoDB tables for OTP challenges, the phone identity index, operational logs, security state, and the encrypted OTP delivery store. Initial OTP provider delivery is attempted synchronously during the authentication request — the code is encrypted at rest while it is staged and is deleted once the attempt settles — so no queue latency or frontend polling is involved in the normal send path. Operational logs redact sensitive values and support retention cleanup. Background maintenance (challenge/log/security-state cleanup, schema watchdog, phone migration, and identity-index rebuild) still runs on the bundled Action Scheduler, which coexists with WooCommerce and other plugins that provide Action Scheduler, and any OTP delivery action queued by a version before 1.0.1 is drained safely. Data removal on uninstall is conditional on the "delete data on uninstall" setting and includes migration cancellation state. Production deployments should use MySQL or MariaDB; WordPress Studio's SQLite compatibility layer is intended for local development.
+Activation creates five dedicated InnoDB tables for OTP challenges, the phone identity index, operational logs, security state, and the encrypted OTP delivery store. Primary OTP provider delivery runs synchronously during the authentication request — the code is encrypted at rest while staged and deleted once settled — while optional secondary email copies on phone OTPs dispatch asynchronously via Action Scheduler without delaying SMS login. Operational logs redact sensitive values and support retention cleanup. Background maintenance (challenge/log/security-state cleanup, schema watchdog, phone migration with pause/resume/cancel, and identity-index rebuild) runs on the bundled Action Scheduler, which coexists with WooCommerce and other plugins that provide Action Scheduler, and any OTP delivery action queued by a version before 1.0.1 is drained safely. Data removal on uninstall is conditional on the "delete data on uninstall" setting and includes migration cancellation state. Production deployments should use MySQL or MariaDB; WordPress Studio's SQLite compatibility layer is intended for local development.
 
 == Installation ==
 

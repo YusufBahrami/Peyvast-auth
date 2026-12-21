@@ -5,6 +5,7 @@ use Peyvast\Auth\Presentation\Frontend\Assets;
 use Peyvast\Auth\Domain\Phone\PhoneNumber;
 use Peyvast\Auth\Core\Config\Settings;
 use Peyvast\Auth\Application\Migration\PhoneMigrationService;
+use Peyvast\Auth\Infrastructure\Providers\BalanceService;
 use Peyvast\Auth\Integrations\WooCommerce\Integration as WooCommerceIntegration;
 
 defined( 'ABSPATH' ) || exit;
@@ -969,6 +970,7 @@ final class SettingsPage {
 			'smsir'                     => array( __( 'SMS.ir', 'peyvast-auth' ), __( 'Pattern-based verification delivery.', 'peyvast-auth' ) ),
 			'ippanel'                   => array( __( 'IPPanel', 'peyvast-auth' ), __( 'API key pattern delivery.', 'peyvast-auth' ) ),
 			'ippanel_username_password' => array( __( 'IPPanel username/password', 'peyvast-auth' ), __( 'Username/password delivery.', 'peyvast-auth' ) ),
+			'farazsms'                  => array( __( 'FarazSMS', 'peyvast-auth' ), __( 'Pattern-based API key delivery.', 'peyvast-auth' ) ),
 		);
 		self::card_start( __( 'SMS providers', 'peyvast-auth' ), __( 'One active provider with its own credentials.', 'peyvast-auth' ) );
 		echo '<p class="peyvast-auth-help">' . esc_html__( 'For automatic one-time code filling, your message must include the code after the domain; for example: @website.com #Code.', 'peyvast-auth' ) . '</p>';
@@ -1010,7 +1012,14 @@ final class SettingsPage {
 				'pattern_code' => array( __( 'Pattern code', 'peyvast-auth' ), 'text' ),
 				'input_name'   => array( __( 'Pattern variable name', 'peyvast-auth' ), 'text' ),
 			),
+			'farazsms'                  => array(
+				'api_key'        => array( __( 'API Key', 'peyvast-auth' ), 'password' ),
+				'pattern_code'   => array( __( 'Pattern code', 'peyvast-auth' ), 'text' ),
+				'line_number'    => array( __( 'Line number', 'peyvast-auth' ), 'text' ),
+				'parameter_name' => array( __( 'Pattern parameter name', 'peyvast-auth' ), 'text' ),
+			),
 		);
+		$balances = BalanceService::all();
 		foreach ( $providers as $provider => [$label, $description] ) {
 			echo '<div class="peyvast-auth-provider-panel ' . ( $s['providers']['sms']['active'] === $provider ? 'is-active' : '' ) . '" data-peyvast-auth-provider-panel="' . esc_attr( $provider ) . '">';
 			if ( $provider === 'none' ) {
@@ -1035,6 +1044,9 @@ final class SettingsPage {
 					}
 				}
 				echo '</div>';
+				if ( isset( $balances[ $provider ] ) ) {
+					self::render_provider_balance_box( $provider, $balances[ $provider ] );
+				}
 			}
 			echo '</div>';
 		}
@@ -1063,5 +1075,44 @@ final class SettingsPage {
 		self::field( __( 'Body', 'peyvast-auth' ), 'peyvast_auth_settings[providers][email][body]', (string) ( $s['providers']['email']['body'] ?? '' ) !== '' ? (string) $s['providers']['email']['body'] : Settings::default_email_body(), 'textarea', __( 'Placeholders: {otp}, {expiration}, {site_name}, {email}. Empty body uses the generated default template.', 'peyvast-auth' ) );
 		echo '<div class="peyvast-auth-provider-test"><div><strong>' . esc_html__( 'Email provider test', 'peyvast-auth' ) . '</strong><p>' . esc_html__( 'Sends a real OTP through WordPress mail to the address you enter.', 'peyvast-auth' ) . '</p></div><div class="peyvast-auth-provider-test__controls"><input class="peyvast-auth-input" type="email" data-peyvast-auth-test-email inputmode="email" dir="ltr" placeholder="you@example.com" aria-label="' . esc_attr__( 'Test email address', 'peyvast-auth' ) . '" /><button type="button" class="peyvast-auth-button peyvast-auth-button--secondary" data-peyvast-auth-test-email-provider><span class="dashicons dashicons-email-alt" aria-hidden="true"></span><span>' . esc_html__( 'Send test OTP', 'peyvast-auth' ) . '</span></button></div><div class="peyvast-auth-provider-test__result" data-peyvast-auth-test-email-result role="status" aria-live="polite"></div></div>';
 		self::card_end();
+	}
+
+	private static function render_provider_balance_box( string $id, array $item ): void {
+		$status       = (string) ( $item['status'] ?? 'not_synced' );
+		$configured   = ! empty( $item['configured'] );
+		$supported    = ! empty( $item['supported'] );
+		$balance_text = $status === 'ok' && ! empty( $item['formatted_balance'] )
+			? trim( $item['formatted_balance'] . ( ! empty( $item['unit_label'] ) ? ' ' . $item['unit_label'] : '' ) )
+			: '—';
+		$note = (string) ( $item['message'] ?? '' );
+		if ( $note === '' && $status === 'not_synced' ) {
+			$note = __( 'Not synced yet.', 'peyvast-auth' );
+		}
+		$badge_class = 'peyvast-auth-balance-badge is-' . sanitize_html_class( $status );
+		$badge_label = __( 'Not synced', 'peyvast-auth' );
+		if ( $status === 'ok' ) {
+			$badge_label = __( 'Synced', 'peyvast-auth' );
+		} elseif ( $status === 'error' ) {
+			$badge_label = __( 'Error', 'peyvast-auth' );
+		} elseif ( $status === 'not_configured' ) {
+			$badge_label = __( 'Not configured', 'peyvast-auth' );
+		} elseif ( $status === 'unsupported' ) {
+			$badge_label = __( 'Unsupported', 'peyvast-auth' );
+		}
+
+		echo '<div class="peyvast-auth-balance-row peyvast-auth-balance-row--inline" data-peyvast-auth-balance-row="' . esc_attr( $id ) . '">';
+		echo '<div class="peyvast-auth-balance-row__main">';
+		echo '<div class="peyvast-auth-balance-row__head"><strong>' . esc_html__( 'Account Balance', 'peyvast-auth' ) . '</strong>';
+		echo '<span class="' . esc_attr( $badge_class ) . '" data-peyvast-auth-balance-badge="' . esc_attr( $id ) . '">' . esc_html( $badge_label ) . '</span>';
+		echo '</div>';
+		echo '<p class="peyvast-auth-balance-row__note" data-peyvast-auth-balance-note="' . esc_attr( $id ) . '">' . esc_html( $note ) . '</p>';
+		echo '<div class="peyvast-auth-balance-status" data-peyvast-auth-balance-status="' . esc_attr( $id ) . '" role="status" aria-live="polite"></div>';
+		echo '</div>';
+		echo '<div class="peyvast-auth-balance-row__meta">';
+		echo '<div class="peyvast-auth-balance-row__amount" dir="ltr" data-peyvast-auth-balance-value="' . esc_attr( $id ) . '">' . esc_html( $balance_text ) . '</div>';
+		echo '<div class="peyvast-auth-balance-row__time" data-peyvast-auth-balance-time="' . esc_attr( $id ) . '">' . ( ! empty( $item['synced_at_formatted'] ) ? esc_html( sprintf( __( 'Updated: %s', 'peyvast-auth' ), $item['synced_at_formatted'] ) ) : '' ) . '</div>';
+		echo '</div>';
+		echo '<div class="peyvast-auth-balance-row__actions"><button type="button" class="peyvast-auth-button peyvast-auth-button--secondary" data-peyvast-auth-sync-balance="' . esc_attr( $id ) . '"' . ( ! $supported || ! $configured ? ' disabled' : '' ) . '><span class="dashicons dashicons-update" aria-hidden="true"></span><span>' . esc_html__( 'Sync', 'peyvast-auth' ) . '</span></button></div>';
+		echo '</div>';
 	}
 }

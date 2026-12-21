@@ -3,13 +3,14 @@ namespace Peyvast\Auth\Infrastructure\Providers\SMS;
 
 use Peyvast\Auth\Domain\Phone\PhoneNumber;
 use Peyvast\Auth\Core\Config\Settings;
+use Peyvast\Auth\Infrastructure\Providers\BalanceProviderInterface;
 use Peyvast\Auth\Infrastructure\Providers\ProviderInterface;
 use Peyvast\Auth\Infrastructure\Providers\ProviderManager;
 use Peyvast\Auth\Infrastructure\Providers\ProviderResult;
 
 defined( 'ABSPATH' ) || exit;
 
-final class IpPanelUsernamePassword implements ProviderInterface {
+final class IpPanelUsernamePassword implements ProviderInterface, BalanceProviderInterface {
 	public function id(): string {
 		return 'ippanel_username_password'; }
 
@@ -102,11 +103,83 @@ final class IpPanelUsernamePassword implements ProviderInterface {
 	}
 
 	private static function redact( array $payload ): array {
-		foreach ( array( 'username', 'password', 'input_data', 'message' ) as $key ) {
+		foreach ( array( 'username', 'password', 'uname', 'pass', 'input_data', 'message' ) as $key ) {
 			if ( isset( $payload[ $key ] ) ) {
 				$payload[ $key ] = '[redacted]';
 			}
 		}
 		return $payload;
+	}
+
+	public function balance(): ProviderResult {
+		$c = Settings::get( 'providers.sms_credentials.ippanel_username_password', array() );
+		if ( empty( $c['username'] ) || empty( $c['password'] ) ) {
+			return new ProviderResult( false, $this->id(), 'Not configured' );
+		}
+		$request_url     = 'https://ippanel.com/services.jspd';
+		$request_payload = array(
+			'uname' => (string) $c['username'],
+			'pass'  => (string) $c['password'],
+			'op'    => 'credit',
+		);
+		$safe_payload    = self::redact( $request_payload );
+		$response        = ProviderManager::http_post(
+			$request_url,
+			array(
+				'body' => $request_payload,
+			)
+		);
+		if ( is_wp_error( $response ) ) {
+			return new ProviderResult(
+				false,
+				$this->id(),
+				'HTTP request failed',
+				array(
+					'request'         => array(
+						'method' => 'POST',
+						'url'    => $request_url,
+						'body'   => $safe_payload,
+					),
+					'transport_error' => array(
+						'code'    => $response->get_error_code(),
+						'message' => $response->get_error_message(),
+					),
+				)
+			);
+		}
+		$status  = wp_remote_retrieve_response_code( $response );
+		$raw     = trim( wp_strip_all_tags( wp_remote_retrieve_body( $response ) ) );
+		$json    = json_decode( $raw, true );
+		$balance = null;
+		$code    = null;
+		if ( is_array( $json ) && isset( $json[0], $json[1] ) ) {
+			$code = $json[0];
+			if ( (int) $json[0] === 0 && is_numeric( $json[1] ) ) {
+				$balance = (float) $json[1];
+			}
+		} elseif ( preg_match( '/^\d+(?:\.\d+)?$/', $raw ) === 1 ) {
+			$balance = (float) $raw;
+			$code    = 0;
+		}
+		$success = $status >= 200 && $status < 300 && $balance !== null;
+		return new ProviderResult(
+			$success,
+			$this->id(),
+			$success ? '' : 'Provider rejected request',
+			array(
+				'request'         => array(
+					'method' => 'POST',
+					'url'    => $request_url,
+					'body'   => $safe_payload,
+				),
+				'response'        => array( 'http_status' => $status ),
+				'http_status'     => $status,
+				'balance'         => $balance,
+				'unit'            => '',
+				'provider_code'   => $code,
+				'response_length' => strlen( $raw ),
+				'response_hash'   => hash( 'sha256', $raw ),
+			)
+		);
 	}
 }

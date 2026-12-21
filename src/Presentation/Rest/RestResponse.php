@@ -69,6 +69,7 @@ final class RestResponse {
 		'sample_count',
 		'valid_count',
 		'invalid_count',
+		'balances',
 		'redirect',
 	);
 

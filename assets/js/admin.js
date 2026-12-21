@@ -560,6 +560,156 @@
     );
   }
 
+  function initBalanceSync() {
+    const rows = $$("[data-peyvast-auth-balance-row]");
+    const buttons = $$("[data-peyvast-auth-sync-balance]");
+    if (!rows.length || !buttons.length) return;
+
+    const statusLabel = (status) => {
+      if (status === "ok") return cfg.balanceSyncedLabel || "Synced";
+      if (status === "error") return cfg.balanceErrorLabel || "Error";
+      if (status === "not_configured")
+        return cfg.balanceNotConfigLabel || "Not configured";
+      if (status === "unsupported")
+        return cfg.balanceUnsupportedLabel || "Unsupported";
+      return cfg.balanceNotSyncedLabel || "Not synced";
+    };
+
+    const renderBalances = (balances) => {
+      if (!balances || typeof balances !== "object") return;
+      Object.values(balances).forEach((item) => {
+        if (!item || !item.id) return;
+        const row = $(
+          `[data-peyvast-auth-balance-row="${escapeSelector(item.id)}"]`,
+        );
+        if (!row) return;
+        const status = String(item.status || "not_synced");
+        const valueEl = $(
+          `[data-peyvast-auth-balance-value="${escapeSelector(item.id)}"]`,
+          row,
+        );
+        const badgeEl = $(
+          `[data-peyvast-auth-balance-badge="${escapeSelector(item.id)}"]`,
+          row,
+        );
+        const noteEl = $(
+          `[data-peyvast-auth-balance-note="${escapeSelector(item.id)}"]`,
+          row,
+        );
+        const timeEl = $(
+          `[data-peyvast-auth-balance-time="${escapeSelector(item.id)}"]`,
+          row,
+        );
+        const syncBtn = $(
+          `[data-peyvast-auth-sync-balance="${escapeSelector(item.id)}"]`,
+          row,
+        );
+        if (valueEl) {
+          valueEl.textContent =
+            status === "ok" && item.formatted_balance
+              ? `${item.formatted_balance}${item.unit_label ? ` ${item.unit_label}` : ""}`
+              : "—";
+        }
+        if (badgeEl) {
+          badgeEl.className = `peyvast-auth-balance-badge is-${status}`;
+          badgeEl.textContent = statusLabel(status);
+        }
+        if (noteEl) {
+          let note = item.message || "";
+          if (!note && status === "not_synced") {
+            note = cfg.balanceNotSyncedNote || "Not synced yet.";
+          }
+          noteEl.textContent = note;
+        }
+        if (timeEl) {
+          timeEl.textContent = item.synced_at_formatted
+            ? (cfg.balanceUpdatedTemplate || "Updated: %s").replace(
+                "%s",
+                item.synced_at_formatted,
+              )
+            : "";
+        }
+        if (syncBtn) {
+          syncBtn.disabled = !(item.supported && item.configured);
+        }
+      });
+    };
+
+    const runSync = async (provider, button) => {
+      const target = provider || "all";
+      const statusBox = $(
+        `[data-peyvast-auth-balance-status="${escapeSelector(target)}"]`,
+      );
+      if (button) button.disabled = true;
+      if (statusBox) {
+        statusBox.textContent = cfg.balanceSyncing || "Syncing account balances…";
+        statusBox.className = "peyvast-auth-balance-status is-loading";
+      }
+      try {
+        const response = await fetch(
+          `${String(cfg.rest || "").replace(/\/$/, "")}/sync-provider-balance`,
+          {
+            method: "POST",
+            credentials: "same-origin",
+            headers: {
+              Accept: "application/json",
+              "Content-Type": "application/json",
+              "X-WP-Nonce": cfg.rest_nonce || "",
+            },
+            body: JSON.stringify({
+              provider: target,
+              nonce: cfg.nonce || "",
+            }),
+          },
+        );
+        const data = await response.json();
+        if (!data.success) {
+          throw new Error(
+            data.data?.message ||
+              cfg.balanceSyncError ||
+              "Account balance could not be synced. Please try again.",
+          );
+        }
+        renderBalances(data.data?.balances);
+        if (statusBox) {
+          statusBox.textContent =
+            data.data?.message || "Account balance synced successfully.";
+          statusBox.className = "peyvast-auth-balance-status is-success";
+        }
+      } catch (error) {
+        if (statusBox) {
+          statusBox.textContent =
+            error.message ||
+            cfg.balanceSyncError ||
+            "Account balance could not be synced. Please try again.";
+          statusBox.className = "peyvast-auth-balance-status is-error";
+        }
+      } finally {
+        if (button) {
+          const row = button.closest("[data-peyvast-auth-balance-row]");
+          const badge = row
+            ? $("[data-peyvast-auth-balance-badge]", row)
+            : null;
+          const isBlocked =
+            badge &&
+            (badge.classList.contains("is-not_configured") ||
+              badge.classList.contains("is-unsupported"));
+          button.disabled = !!isBlocked;
+        }
+      }
+    };
+
+    buttons.forEach((btn) =>
+      btn.addEventListener("click", () =>
+        runSync(attr(btn, "peyvast-auth-sync-balance") || "all", btn),
+      ),
+    );
+
+    window.addEventListener("peyvast-auth-settings-saved", (event) => {
+      if (event.detail?.balances) renderBalances(event.detail.balances);
+    });
+  }
+
   function init() {
     initTabs();
     initConditions();
@@ -567,6 +717,7 @@
     initSave();
     initAdminSecurity();
     initProviderTest();
+    initBalanceSync();
     initLogViewer();
     initPhoneMetaSource();
   }

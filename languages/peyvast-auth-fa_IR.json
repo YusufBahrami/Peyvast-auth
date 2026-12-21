@@ -1,5 +1,5 @@
 {
-  "translation-revision-date": "2026-08-29",
+  "translation-revision-date": "2026-12-21",
   "generator": "peyvast-auth build",
   "source": "languages/peyvast-auth-fa_IR.po",
   "locale_data": {
@@ -1644,9 +1644,6 @@
       "Runs in the background. Reads user_login as the source and fills the plugin phone field; usernames never change. Back up before running.": [
         "در پس‌زمینه اجرا می‌شود. منبع داده user_login است و شماره همراه در فیلد تلفن افزونه ذخیره می‌شود؛ نام کاربری هرگز تغییر نمی‌کند. پیش از اجرا نسخه پشتیبان بگیرید."
       ],
-      "Peyvast Auth": [
-        "احراز هویت پیوست"
-      ],
       "Peyvast Agency": [
         "آژانس پیوست"
       ],
@@ -1847,6 +1844,252 @@
       ],
       "You are not allowed to validate user meta.": [
         "شما اجازه اعتبارسنجی متای کاربران را ندارید."
+      ],
+      "Account Balance": [
+        "موجودی حساب"
+      ],
+      "Account balance could not be synced. Please try again.": [
+        "همگام‌سازی موجودی حساب انجام نشد. لطفاً دوباره تلاش کنید."
+      ],
+      "Account balance sync completed with some errors. Check Operational Logs for details.": [
+        "همگام‌سازی موجودی حساب با برخی خطاها به پایان رسید. برای جزئیات گزارش‌های عملیاتی را بررسی کنید."
+      ],
+      "Account balance synced successfully.": [
+        "موجودی حساب با موفقیت همگام‌سازی شد."
+      ],
+      "Active": [
+        "فعال"
+      ],
+      "Add to Menu": [
+        "افزودن به فهرست"
+      ],
+      "After redirect to destination page": [
+        "پس از انتقال به صفحه مقصد"
+      ],
+      "Always stay signed in (hide checkbox)": [
+        "همیشه وارد بماند (مخفی کردن چک‌باکس)"
+      ],
+      "Balance API is not available in public provider docs.": [
+        "رابط بررسی موجودی در مستندات عمومی این ارائه‌دهنده موجود نیست."
+      ],
+      "Balance sync failed.": [
+        "همگام‌سازی موجودی ناموفق بود."
+      ],
+      "Batch Migration is paused (%1$d / %2$d processed) until resumed.": [
+        "مهاجرت دسته‌ای تا زمان ازسرگیری متوقف شده است (%1$d / %2$d پردازش‌شده)."
+      ],
+      "Batch Migration is paused (%1$d / %2$d processed). Auto-resumes in %3$s.": [
+        "مهاجرت دسته‌ای متوقف شده است (%1$d / %2$d پردازش‌شده). ازسرگیری خودکار در %3$s."
+      ],
+      "Batch Migration is paused after %1$d of %2$d users. %3$d migrated and %4$d already current.": [
+        "مهاجرت دسته‌ای پس از %1$d از %2$d کاربر متوقف شد. %3$d مهاجرت یافت و %4$d مورد از قبل به‌روز بود."
+      ],
+      "Batch Migration was cancelled (%1$d / %2$d processed; %3$d migrated). Processed data was kept.": [
+        "مهاجرت دسته‌ای لغو شد (%1$d / %2$d پردازش‌شده؛ %3$d مهاجرت‌یافته). داده‌های پردازش‌شده حفظ شدند."
+      ],
+      "Batch Migration was cancelled after %1$d of %2$d users. %3$d migrated and %4$d already current were kept.": [
+        "مهاجرت دسته‌ای پس از %1$d از %2$d کاربر لغو شد. %3$d مورد مهاجرت‌یافته و %4$d مورد از قبل به‌روز حفظ شدند."
+      ],
+      "Cancel": [
+        "لغو"
+      ],
+      "Cancel the active Batch Migration? Already migrated users will be kept.": [
+        "مهاجرت دسته‌ای فعال لغو شود؟ کاربران مهاجرت‌یافته حفظ خواهند شد."
+      ],
+      "Check \"Stay signed in\" by default": [
+        "تیک «مرا به خاطر بسپار» به‌طور پیش‌فرض فعال باشد"
+      ],
+      "Choose where user_id is persisted in the visitor browser when enabled.": [
+        "انتخاب کنید در صورت فعال بودن، user_id در کجای مرورگر بازدیدکننده ذخیره شود."
+      ],
+      "Choose whether login and sign_up events fire immediately on the current page after authentication succeeds, or on the destination page after redirect.": [
+        "انتخاب کنید رویدادهای login و sign_up بلافاصله پس از موفقیت احراز هویت در همین صفحه ارسال شوند یا پس از انتقال در صفحه مقصد."
+      ],
+      "Choose whether the administrator enforces persistent sessions for everyone or shows a checkbox to visitors.": [
+        "انتخاب کنید که مدیر نشست ماندگار را برای همه اجبار کند یا چک‌باکس انتخاب را به بازدیدکنندگان نمایش دهد."
+      ],
+      "Configure provider credentials to check balance.": [
+        "برای بررسی موجودی، اطلاعات اتصال ارائه‌دهنده را تنظیم کنید."
+      ],
+      "Control how long signed-in users stay logged in and whether visitors choose on the form.": [
+        "مدت ماندگاری ورود کاربران و نمایش یا عدم نمایش گزینه انتخاب در فرم را کنترل کنید."
+      ],
+      "Cookie and LocalStorage": [
+        "کوکی و LocalStorage"
+      ],
+      "Cookie only": [
+        "فقط کوکی"
+      ],
+      "Could not retrieve balance. Check Operational Logs for details.": [
+        "دریافت موجودی انجام نشد. برای جزئیات گزارش‌های عملیاتی را بررسی کنید."
+      ],
+      "Could not sync account balance. Check provider credentials and Operational Logs.": [
+        "همگام‌سازی موجودی حساب انجام نشد. اطلاعات اتصال ارائه‌دهنده و گزارش‌های عملیاتی را بررسی کنید."
+      ],
+      "Data Layer": [
+        "لایه داده (Data Layer)"
+      ],
+      "Data Layer tracking": [
+        "ردیابی لایه داده (Data Layer)"
+      ],
+      "Enable Data Layer tracking": [
+        "فعال‌سازی ردیابی لایه داده"
+      ],
+      "English": [
+        "انگلیسی"
+      ],
+      "Event firing timing": [
+        "زمان ارسال رویداد"
+      ],
+      "FarazSMS": [
+        "فراز اس‌ام‌اس"
+      ],
+      "Google Tag Manager dataLayer events and user_id tracking.": [
+        "رویدادهای dataLayer در گوگل تگ منیجر و ردیابی user_id."
+      ],
+      "Hours": [
+        "ساعت"
+      ],
+      "How many days a remembered user stays signed in (1–365 days).": [
+        "مدت زمانی که کاربر با نشست ماندگار وارد می‌ماند (۱ تا ۳۶۵ روز)."
+      ],
+      "Immediately after success (same page)": [
+        "بلافاصله پس از موفقیت (در همین صفحه)"
+      ],
+      "Leave empty to use Peyvast Auth logout settings": [
+        "برای استفاده از تنظیمات خروج پیوست خالی بگذارید"
+      ],
+      "Let users choose (show checkbox in form)": [
+        "اجازه انتخاب به کاربر (نمایش چک‌باکس در فرم)"
+      ],
+      "Line number": [
+        "شماره خط"
+      ],
+      "LocalStorage only": [
+        "فقط LocalStorage"
+      ],
+      "Logout": [
+        "خروج"
+      ],
+      "Logout URL": [
+        "لینک خروج"
+      ],
+      "Logout custom redirect URL (optional)": [
+        "نشانی بازگشت سفارشی پس از خروج (اختیاری)"
+      ],
+      "Minutes": [
+        "دقیقه"
+      ],
+      "No configured SMS providers support account balance lookup.": [
+        "هیچ ارائه‌دهنده پیامک پیکربندی‌شده‌ای از دریافت موجودی پشتیبانی نمی‌کند."
+      ],
+      "Not configured": [
+        "پیکربندی نشده"
+      ],
+      "Not synced": [
+        "همگام‌سازی نشده"
+      ],
+      "Not synced yet.": [
+        "هنوز همگام‌سازی نشده است."
+      ],
+      "Number format": [
+        "فرمت اعداد"
+      ],
+      "Pattern-based API key delivery.": [
+        "ارسال الگو با کلید API."
+      ],
+      "Pause": [
+        "توقف موقت"
+      ],
+      "Pause duration": [
+        "مدت توقف موقت"
+      ],
+      "Pause duration unit": [
+        "واحد مدت توقف موقت"
+      ],
+      "Persian": [
+        "فارسی"
+      ],
+      "Push authentication events and user_id into window.dataLayer after successful login or registration.": [
+        "ارسال رویدادهای احراز هویت و user_id به window.dataLayer پس از ورود یا ثبت‌نام موفق."
+      ],
+      "Push login event to dataLayer": [
+        "ارسال رویداد login به dataLayer"
+      ],
+      "Push sign_up event to dataLayer": [
+        "ارسال رویداد sign_up به dataLayer"
+      ],
+      "Pushes { event: \"login\", method } when an existing user completes login.": [
+        "هنگام تکمیل ورود کاربر موجود، { event: \"login\", method } را ارسال می‌کند."
+      ],
+      "Pushes { event: \"sign_up\", method } when a new user completes registration.": [
+        "هنگام تکمیل ثبت‌نام کاربر جدید، { event: \"sign_up\", method } را ارسال می‌کند."
+      ],
+      "Resume": [
+        "ادامه"
+      ],
+      "Rials": [
+        "ریال"
+      ],
+      "Seconds": [
+        "ثانیه"
+      ],
+      "Send a sync request to fetch the latest remaining credit from configured SMS providers.": [
+        "برای دریافت آخرین اعتبار باقی‌مانده از ارائه‌دهندگان پیامک پیکربندی‌شده، درخواست همگام‌سازی ارسال کنید."
+      ],
+      "Standard WordPress session (hide checkbox)": [
+        "نشست استاندارد وردپرس (مخفی کردن چک‌باکس)"
+      ],
+      "Stay signed in": [
+        "مرا به خاطر بسپار"
+      ],
+      "Stay signed in behavior": [
+        "رفتار ماندگاری ورود"
+      ],
+      "Stay signed in duration (days)": [
+        "مدت ماندگاری ورود (روز)"
+      ],
+      "Store and push unique user_id": [
+        "ذخیره و ارسال user_id یکتا"
+      ],
+      "Stores the authenticated WordPress user ID under user_id (cookie / localStorage) and pushes it to window.dataLayer; cleared automatically on logout.": [
+        "شناسه کاربری وردپرس کاربر احرازشده را در user_id (کوکی / localStorage) ذخیره و به window.dataLayer ارسال می‌کند؛ در زمان خروج به‌صورت خودکار پاک می‌شود."
+      ],
+      "Sync": [
+        "همگام‌سازی"
+      ],
+      "Sync all configured providers": [
+        "همگام‌سازی همه ارائه‌دهندگان پیکربندی‌شده"
+      ],
+      "Sync and review SMS provider account credit balances.": [
+        "همگام‌سازی و مشاهده موجودی حساب ارائه‌دهندگان پیامک."
+      ],
+      "Sync balances": [
+        "همگام‌سازی موجودی‌ها"
+      ],
+      "Synced": [
+        "همگام‌سازی شد"
+      ],
+      "Syncing account balances…": [
+        "در حال همگام‌سازی موجودی حساب‌ها…"
+      ],
+      "Unsupported": [
+        "پشتیبانی نمی‌شود"
+      ],
+      "Until resumed": [
+        "تا زمان ادامه دستی"
+      ],
+      "Updated: %s": [
+        "به‌روزرسانی: %s"
+      ],
+      "Uses saved provider credentials. Save changes first if you recently updated an API key or password.": [
+        "از اطلاعات ذخیره شده ارائه‌دهندگان استفاده می‌کند. اگر به‌تازگی کلید API یا رمز عبور را تغییر داده‌اید، ابتدا تغییرات را ذخیره کنید."
+      ],
+      "When disabled, no user_id cookie/localStorage entries or dataLayer events are emitted.": [
+        "در صورت غیرفعال بودن، هیچ مقدار user_id در کوکی/localStorage یا رویدادی در dataLayer ثبت نمی‌شود."
+      ],
+      "user_id storage target": [
+        "محل ذخیره user_id"
       ]
     }
   }

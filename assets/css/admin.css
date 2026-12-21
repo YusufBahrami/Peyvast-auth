@@ -1735,6 +1735,121 @@ textarea.peyvast-auth-textarea:focus {
   font-size: 11px;
   min-height: 16px;
 }
+.peyvast-auth-balance-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--peyvast-auth-border);
+  border-radius: 13px;
+  background: var(--peyvast-auth-surface-soft);
+}
+.peyvast-auth-balance-toolbar__copy strong {
+  font-size: 12px;
+}
+.peyvast-auth-balance-toolbar__copy p {
+  margin: 4px 0 0;
+  color: var(--peyvast-auth-muted);
+  font-size: 11px;
+}
+.peyvast-auth-balance-toolbar__actions {
+  flex: 0 0 auto;
+}
+.peyvast-auth-balance-status {
+  margin: 10px 0 14px;
+  min-height: 18px;
+  font-size: 12px;
+  color: var(--peyvast-auth-muted);
+}
+.peyvast-auth-balance-status.is-success {
+  color: var(--peyvast-auth-success);
+}
+.peyvast-auth-balance-status.is-error {
+  color: var(--peyvast-auth-danger);
+}
+.peyvast-auth-balance-list {
+  display: grid;
+  gap: 10px;
+}
+.peyvast-auth-balance-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(130px, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--peyvast-auth-border);
+  border-radius: 13px;
+  background: var(--peyvast-auth-surface);
+}
+.peyvast-auth-balance-row--inline {
+  margin-top: 14px;
+  background: var(--peyvast-auth-surface-soft);
+}
+.peyvast-auth-balance-row__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.peyvast-auth-balance-row__head strong {
+  font-size: 13px;
+}
+.peyvast-auth-balance-row__note {
+  margin: 4px 0 0;
+  color: var(--peyvast-auth-muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+.peyvast-auth-balance-row__meta {
+  text-align: end;
+}
+.peyvast-auth-balance-row__amount {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--peyvast-auth-text);
+}
+.peyvast-auth-balance-row__time {
+  margin-top: 3px;
+  color: var(--peyvast-auth-muted);
+  font-size: 11px;
+}
+.peyvast-auth-balance-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  background: var(--peyvast-auth-surface-subtle);
+  color: var(--peyvast-auth-muted);
+}
+.peyvast-auth-balance-badge.is-ok {
+  background: var(--peyvast-auth-success-soft);
+  color: var(--peyvast-auth-success);
+}
+.peyvast-auth-balance-badge.is-error {
+  background: var(--peyvast-auth-danger-soft);
+  color: var(--peyvast-auth-danger);
+}
+.peyvast-auth-balance-badge.is-not_configured {
+  background: var(--peyvast-auth-warning-soft);
+  color: var(--peyvast-auth-warning);
+}
+@media (max-width: 782px) {
+  .peyvast-auth-balance-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .peyvast-auth-balance-row {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .peyvast-auth-balance-row__meta {
+    text-align: start;
+  }
+}
 @media (max-width: 480px) {
   .peyvast-auth-admin__header {
     padding: 17px;

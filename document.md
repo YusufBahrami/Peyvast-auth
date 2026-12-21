@@ -1,14 +1,14 @@
 # document.md — current technical documentation
 
-> **Document status:** Approved — Peyvast Auth 1.1.0 (2026-12-21).
+> **Document status:** Approved — Peyvast Auth 1.1.1 (2026-12-21).
 
-Reference for the behaviour of **Peyvast Auth 1.1.0** as it exists today. It describes the code, not an aspiration. Layer boundaries live in `ARCHITECTURE.md`; file-level layout lives in `STRUCTURE.md`.
+Reference for the behaviour of **Peyvast Auth 1.1.1** as it exists today. It describes the code, not an aspiration. Layer boundaries live in `ARCHITECTURE.md`; file-level layout lives in `STRUCTURE.md`.
 
 ## 1. Identity and requirements
 
 | | |
 |---|---|
-| Plugin | `peyvast-auth`, version `1.1.0` (`peyvast-auth.php` header, `PEYVAST_AUTH_VERSION`, `readme.txt` stable tag, `changelog.txt`) |
+| Plugin | `peyvast-auth`, version `1.1.1` (`peyvast-auth.php` header, `PEYVAST_AUTH_VERSION`, `readme.txt` stable tag, `changelog.txt`) |
 | Requirements | WordPress 6.8+, PHP 8.1+ |
 | Database | MySQL/MariaDB with InnoDB required in production. `Installer::schema_ready()` verifies the InnoDB engine via `SHOW TABLE STATUS`, so it reports not-ready on non-MySQL engines (Studio's SQLite layer is a local-development convenience) |
 | Bundled dependency | Action Scheduler 4.2.0 in `lib/action-scheduler`, loaded through its official bootstrap so the newest registered version wins when WooCommerce or another plugin also bundles it |
@@ -33,7 +33,7 @@ Five plugin-owned tables (prefix `{wpdb->prefix}`, names from constants):
 | `peyvast_auth_logs` | Operational logs | `level`, `channel`, `event`, `provider`, `user_id`, `request_id`, `message`, `context`, `created_at` |
 | `peyvast_auth_security_state` | Authoritative rate-limit/block state | `bucket_key` (PK, HMAC), `algo` (token bucket = 1, fixed window = 2), `tokens`, `capacity`, `count`, `window_started_at`, `stage`, `blocked_until`, `token_hash`, `version` |
 
-Plugin-owned options include `peyvast_auth_settings`, `peyvast_auth_identifier_key`, `peyvast_auth_schema_health`, `peyvast_auth_phone_identity_index_state`, `peyvast_auth_phone_identity_index_generation`, and the migration job/cancel/lock/notice options. No schema migration is required for the 1.0.1 fixes.
+Plugin-owned options include `peyvast_auth_settings`, `peyvast_auth_identifier_key`, `peyvast_auth_schema_health`, `peyvast_auth_phone_identity_index_state`, `peyvast_auth_phone_identity_index_generation`, and the migration job/pause/cancel/lock/notice options. `Installer::activate()` and `Scheduler::HOOK_SCHEMA_WATCHDOG` maintain tables and indexes idempotently via `dbDelta`.
 
 ## 4. OTP lifecycle
 
@@ -58,7 +58,7 @@ The order below is the security contract; nothing may be moved earlier.
     - Success: staging row deleted (or retained only for the queued secondary email until `deliver_secondary_email()` runs/expires), challenge stays valid with delivered channels recorded, response `delivery_status: delivered` with `challenge_id`, `identifier_type`, `restored`, `retry_after`, `expires_in`, `channels`, privacy-safe `information`.
     - Failure: `invalidate_and_cleanup_challenge()` invalidates the challenge and discards the payload **only after reading back `consumed_at`**; if the lifecycle lock cannot be acquired it retries once with a 1 s wait and, when still unconfirmed, keeps the payload (so a usable challenge is never left without delivery evidence) and logs `otp_delivery_cleanup_deferred`. The request returns `delivery_failed`. No background retry is scheduled.
 
-No Action Scheduler action is created on this path.
+Primary-only requests enqueue no Action Scheduler delivery job; only optional secondary email copies on phone/dual-channel OTPs enqueue `HOOK_DELIVER_EMAIL_COPY`.
 
 ### 4.2 Resend
 
@@ -70,7 +70,7 @@ Guest-session binding and the `SCOPE_OTP_VERIFY` guard are checked first, then `
 
 ### 4.4 Delivery status (`POST delivery-status`)
 
-Retained for compatibility. A staging row is reported as `queued` (0 attempts) or `retrying` (≥1 attempts) **only while a matching `peyvast_auth/deliver_otp` action is still scheduled** — that is what distinguishes a transaction left over from an earlier version from a failed synchronous attempt whose payload was retained by design; without a scheduled action it reports `failed`. A consumed or expired challenge reports `failed`, and a live challenge with no staging row reports `delivered` (in this data model the payload is only removed once delivery settled). When Action Scheduler itself is unavailable, the pending state is reported rather than downgraded to `failed`, so a missing scheduler can never turn a real pending delivery into a failure. It requires a valid challenge and guest-session match, and never exposes payloads, recipients or provider data. New 1.0.1 requests do not need it; the frontend only polls when a response reports `queued`/`retrying`.
+Retained for compatibility. A staging row is reported as `queued` (0 attempts) or `retrying` (≥1 attempts) **only while a matching `peyvast_auth/deliver_otp` action is still scheduled** — that is what distinguishes a transaction left over from an earlier version from a failed synchronous attempt whose payload was retained by design; without a scheduled action it reports `failed`. A consumed or expired challenge reports `failed`, and a live challenge with no staging row reports `delivered` (in this data model the payload is only removed once delivery settled). When Action Scheduler itself is unavailable, the pending state is reported rather than downgraded to `failed`, so a missing scheduler can never turn a real pending delivery into a failure. It requires a valid challenge and guest-session match, and never exposes payloads, recipients or provider data. Current primary OTP requests do not need it; the frontend only polls when a response reports `queued`/`retrying`.
 
 The same discriminator governs the cooldown-reuse response (`OtpService::response_for()`), so a user retrying inside the resend cooldown is never sent to the OTP stage for a challenge nothing will deliver.
 
@@ -87,18 +87,18 @@ The same discriminator governs the cooldown-reuse response (`OtpService::respons
 Namespace `peyvast-auth/v1`, all routes `POST` with an explicit permission callback and per-argument schemas.
 
 - Public (nonce + same-origin): `send-otp`, `delivery-status`, `verify-otp`, `otp-login`, `register`, `password-login`, `reset-password`, `google-login`, `logout`, `security-status`.
-- Admin (`manage_options` + nonce): `settings`, `security-blocks`, `migrate-user-phone`, `migration-status`, `migration-pause`, `migration-resume`, `migration-cancel`, `migration-notice`, `validate-phone-meta`, `test-provider`.
+- Admin (`manage_options` + nonce): `settings`, `security-blocks`, `migrate-user-phone`, `migration-status`, `migration-pause`, `migration-resume`, `migration-cancel`, `migration-notice`, `validate-phone-meta`, `sync-provider-balance`, `test-provider`.
 
 Responses are `{ success, data }` with `Redirects::mark_nocache()` and `Redirects::nocache_header_map()` applied on both `RestResponse::success()` and `RestResponse::error()` (`Cache-Control: no-store, no-cache, must-revalidate, max-age=0`, `Pragma`, `Expires`, `X-LiteSpeed-Cache-Control`, `X-Accel-Expires`, `CDN-Cache-Control`, `Cloudflare-CDN-Cache-Control`); public payloads are whitelisted in `RestResponse::PUBLIC_FIELDS`, and error responses pass only `field`, `token`, `retry_after` and `client_block` through, so internal reasons never leave the server. Status mapping: `auth_disabled`/`security_unavailable`/`storage_failed`/`storage_busy`/`delivery_unavailable`/`identity_unavailable` → 503, `security_blocked`/`send_rate_limited`/`verify_rate_limited`/`security_rate_limited` → 429, `invalid_request`/`forbidden` → 403, otherwise 400.
 
-- **Expired data & Action Scheduler hygiene:** `OtpChallengeStore::purge()` and `OtpDeliveryStore::purge_orphans()` run every 15 minutes with a 1-hour cutoff (preserving live `resend_available_at` cooldowns via index-backed queries and `NOT EXISTS` checks). `SecurityStateStore::purge()` runs every 6 hours (`500 x 40` rows per query, 2-day idle retention respecting `decay_seconds`). `Scheduler::maybe_ensure_maintenance()` throttles self-healing off frontend/REST hot paths (`action_scheduler_ensure_recurring_actions` + hourly admin/cron check), `Scheduler::purge_maintenance_data()` prunes `peyvast-auth`-group Action Scheduler rows (`complete`/`canceled` after 7 days, `failed` after 30 days) and expired plugin transients on DB-backed sites, `Scheduler::cancel_phone_migration()` passes `null` args to cancel `(job_id, attempt)` batches, and OTP requests remain synchronous (`OtpDeliveryHandler::deliver_now()` with cached Melipayamak WSDL and strict `sslverify`/`redirection=0` transport via `ProviderManager::http_post()`).
+- **Expired data & Action Scheduler hygiene:** `OtpChallengeStore::purge()` and `OtpDeliveryStore::purge_orphans()` run every 15 minutes with a 1-hour cutoff (preserving live `resend_available_at` cooldowns via index-backed queries and `NOT EXISTS` checks). `SecurityStateStore::purge()` runs every 6 hours (`500 x 40` rows per query, 2-day idle retention respecting `decay_seconds`). `Scheduler::maybe_ensure_maintenance()` throttles self-healing off frontend/REST hot paths (`action_scheduler_ensure_recurring_actions` + hourly admin/cron check), `Scheduler::purge_maintenance_data()` prunes `peyvast-auth`-group Action Scheduler rows (`complete`/`canceled` after 7 days, `failed` after 30 days) and expired plugin transients on DB-backed sites, `Scheduler::cancel_phone_migration()` passes `null` args to cancel `(job_id, attempt)` batches, - **OTP requests:** primary delivery remains synchronous (`OtpDeliveryHandler::deliver_now()` with cached Melipayamak WSDL and strict `sslverify`/`redirection=0` transport via `ProviderManager::http_post()`), while optional secondary email copies run asynchronously via `HOOK_DELIVER_EMAIL_COPY`.
 
 ## 7. Security model
 
 - **Identifiers at rest:** keyed HMAC (`hash_hmac('sha256', "{type}:{value}", peyvast_auth_identifier_key)`); raw identifiers are never stored in security buckets.
 - **Rate limiting:** `SecurityStateStore` runs token-bucket and fixed-window algorithms in one short transaction, loading `{wpdb->prefix}peyvast_auth_security_state` with a fixed dimension order (`ip`, `network`, `identifier`, `combination`), version-guarded success resets and atomic no-downgrade blocks.
 - **Guest sessions:** `GuestSession` binds challenges to a rotating guest cookie; guest nonces use negative user IDs so they cannot collide with real users.
-- **Delivery secrecy:** AES-256-GCM with a key derived from `wp_salt('auth')`; only the staging row holds the code, and it is deleted once the attempt settles.
+- **Delivery secrecy:** AES-256-GCM with a key derived from `wp_salt('auth')`; only the staging row holds the code, and it is deleted once delivery settles (or rewritten to `email` only until `HOOK_DELIVER_EMAIL_COPY` completes or expires).
 - **Progressive blocking, replay protection and one-time tokens:** blocks escalate with a multiplier/decay policy; a verified token is single-use and processed exactly once (`processing_at`, `consumed_at`).
 - **Provider hygiene:** `ProviderManager` redacts credentials/bodies in diagnostics, records duration per attempt, and registers the OTP with `Logger::add_secret()`.
 - **Logging:** never contains the OTP, credentials, recipient secrets beyond masked presentation, or provider response bodies.
@@ -107,15 +107,16 @@ Responses are `{ success, data }` with `Redirects::mark_nocache()` and `Redirect
 
 | Hook | Cadence | Purpose |
 |---|---|---|
-| `HOOK_PURGE_OTP_CHALLENGES` | 15 min | Purge expired/consumed challenges (200-row batches, ≤50 iterations) |
-| `HOOK_PURGE_LOGS` | daily | Log retention cleanup |
-| `HOOK_PURGE_SECURITY_STATE` | daily | Purge stale security rows |
+| `HOOK_PURGE_OTP_CHALLENGES` | 15 min | Purge expired/consumed challenges (1-hour cutoff preserving cooldowns; 200-row batches, ≤50 iterations) and orphaned delivery staging rows |
+| `HOOK_PURGE_LOGS` | daily | Log retention cleanup plus `Scheduler::purge_maintenance_data()` (plugin Action Scheduler history & expired DB transients) |
+| `HOOK_PURGE_SECURITY_STATE` | 6 hours | Purge stale security rows (`500 x 40` rows per run, 2-day idle retention respecting `decay_seconds`) |
 | `HOOK_SCHEMA_WATCHDOG` | daily | Re-verify/repair schema and record health |
-| `HOOK_MIGRATION_WATCHDOG` | daily | Re-arm a stalled migration chain |
-| `HOOK_PHONE_MIGRATION_BATCH` | chained | One migration batch (50 users) per action, idempotent, lock-serialised, bounded retries (5) with exponential backoff, 600 s stall detection |
+| `HOOK_MIGRATION_WATCHDOG` | daily | Re-arm a stalled migration chain and enforce timed pause auto-resume |
+| `HOOK_PHONE_MIGRATION_BATCH` | chained | One migration batch (50 users) per action, idempotent, lock-serialised, pause/cancel aware, bounded retries (5) with exponential backoff, 600 s stall detection |
 | `HOOK_PHONE_INDEX_REBUILD` | chained | One index rebuild batch (250 rows) per action; phases `clear_primary` → `build_primary` → `clear_legacy` → `build_legacy` → `complete`, generation-guarded so stale chains are dropped |
 | `HOOK_LAZY_PHONE_MIGRATION` | per user, unique | Background lazy migration |
-| `HOOK_DELIVER_OTP` | legacy only | Drains OTP delivery actions created before 1.0.1 with challenge re-validation, idempotency and per-channel retry; new requests never enqueue it |
+| `HOOK_DELIVER_EMAIL_COPY` | async | Deliver optional secondary email OTP copy via `wp_mail()` after primary SMS succeeds, reading encrypted staging and sharing `request_id` |
+| `HOOK_DELIVER_OTP` | legacy only | Drains OTP delivery actions created before 1.0.1 with challenge re-validation, idempotency and per-channel retry; current requests never enqueue it |
 
 `Scheduler::schedule_async()` and the rest of the abstraction remain available; deactivation cancels only plugin-owned actions.
 
@@ -129,14 +130,14 @@ Blocks (`blocks/auth`, `blocks/back-button`) are registered from their `block.js
 
 - WordPress privacy: export/erase integrate with plugin data.
 - Uninstall removes plugin tables, options, transients, phone meta and scheduled actions only when `general.delete_data_on_uninstall` is enabled; multisite activation is refused, so single-site removal is the only case.
-- Email delivery always goes through `wp_mail()` (with a customisable template); SMS through the six bundled adapters (Kavenegar, Melipayamak, Msgway, Sms.ir, IPPanel API-key and username/password). SMS requests use `providers.sms.timeout` (default 10 s, clamped 5–60 s). Provider tests are independent of the OTP lifecycle and never reuse a user challenge.
+- Email delivery always goes through `wp_mail()` (with a customisable template); SMS through the seven bundled adapters (Kavenegar, Melipayamak, Msgway, Sms.ir, IPPanel API-key and username/password, and FarazSMS pattern API). Six providers (`farazsms`, `kavenegar`, `smsir`, `ippanel`, `ippanel_username_password`, `melipayamak`) also implement `BalanceProviderInterface` via `BalanceService` and `sync-provider-balance` to display and sync each selected provider's **Account Balance** directly inside the **Providers** settings tab (`peyvast_auth_provider_balances`). SMS requests use `providers.sms.timeout` (default 10 s, clamped 5–60 s). Provider tests are independent of the OTP lifecycle and never reuse a user challenge.
 
 ## 11. Known limitations and residual risks
 
 - Provider latency is external: the send request cannot promise an absolute delivery time, only that it waits for the attempt.
 - If a synchronous delivery fails and its cleanup cannot confirm challenge invalidation (the lifecycle lock is held for >6 s), the challenge stays live with its staged payload until expiry or orphan purge. It is now reported as `failed` rather than pending, and the request is logged as `otp_delivery_cleanup_deferred`.
 - If `OtpDeliveryStore::store()` fails, the request fails with `storage_failed` and the challenge is invalidated without waiting for its lifecycle lock: there is no payload to retain, so a live challenge would later be read as `delivered`. A direct conditional `UPDATE` is used as the fallback and a failure to confirm it is logged as `otp_challenge_invalidation_failed` — that log is the only remaining window, and it requires the `UPDATE` itself to fail.
-- Per-channel delivery is sequential by design (no concurrency infrastructure), so a multi-channel send waits for every configured channel in turn.
+- Dual-channel `user_login` fallback still runs SMS then fallback email synchronously only when SMS fails; normal phone OTP requests dispatch the optional secondary email copy asynchronously via `HOOK_DELIVER_EMAIL_COPY` so SMTP latency never blocks SMS login.
 - `msgfmt` is unavailable in this environment, so `.po` changes need the maintainer's tooling to recompile `.mo`.
 
 ## 12. Documentation set
@@ -149,7 +150,7 @@ Blocks (`blocks/auth`, `blocks/back-button`) are registered from their `block.js
 | `CONTROLLER_AUDIT.md` | Bricks and Blocks editor controllers, render targets, and connection status | Static audit |
 | `README.md` | Installation and behaviour reference | Approved |
 | `SECURITY.md` | Security policy, design and reporting | Approved |
-| `changelog.txt` | Release history (distribution file) | Approved for 1.1.0 |
-| `readme.txt` | WordPress.org plugin readme (distribution file) | Approved for 1.1.0 |
+| `changelog.txt` | Release history (distribution file) | Approved for 1.1.1 |
+| `readme.txt` | WordPress.org plugin readme (distribution file) | Approved for 1.1.1 |
 
-Every document above is current for the Peyvast Auth 1.1.0 release. The two distribution files keep their parser-defined formats, so their approval is recorded in this table rather than as an in-file marker.
+Every document above is current for the Peyvast Auth 1.1.1 release. The two distribution files keep their parser-defined formats, so their approval is recorded in this table rather than as an in-file marker.

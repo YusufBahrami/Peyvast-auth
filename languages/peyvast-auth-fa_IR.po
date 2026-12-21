@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: Peyvast Auth 1.0.0\n"
+"Project-Id-Version: Peyvast Auth 1.1.1\n"
 "Report-Msgid-Bugs-To: yusufbahrami985@gmail.com\n"
 "POT-Creation-Date: 2026-09-13 04:29+0330\n"
 "PO-Revision-Date: 2026-09-13 04:29+0330\n"
@@ -2550,6 +2550,252 @@ msgstr "درخواست نامعتبر."
 #: src/Presentation/Rest/RestRouter.php:21
 msgid "Sorry, you are not allowed to do that."
 msgstr "متاسفم، شما اجازه انجام این کار را ندارید."
+
+msgid "Account Balance"
+msgstr "موجودی حساب"
+
+msgid "Account balance could not be synced. Please try again."
+msgstr "همگام‌سازی موجودی حساب انجام نشد. لطفاً دوباره تلاش کنید."
+
+msgid "Account balance sync completed with some errors. Check Operational Logs for details."
+msgstr "همگام‌سازی موجودی حساب با برخی خطاها به پایان رسید. برای جزئیات گزارش‌های عملیاتی را بررسی کنید."
+
+msgid "Account balance synced successfully."
+msgstr "موجودی حساب با موفقیت همگام‌سازی شد."
+
+msgid "Active"
+msgstr "فعال"
+
+msgid "Add to Menu"
+msgstr "افزودن به فهرست"
+
+msgid "After redirect to destination page"
+msgstr "پس از انتقال به صفحه مقصد"
+
+msgid "Always stay signed in (hide checkbox)"
+msgstr "همیشه وارد بماند (مخفی کردن چک‌باکس)"
+
+msgid "Balance API is not available in public provider docs."
+msgstr "رابط بررسی موجودی در مستندات عمومی این ارائه‌دهنده موجود نیست."
+
+msgid "Balance sync failed."
+msgstr "همگام‌سازی موجودی ناموفق بود."
+
+msgid "Batch Migration is paused (%1$d / %2$d processed) until resumed."
+msgstr "مهاجرت دسته‌ای تا زمان ازسرگیری متوقف شده است (%1$d / %2$d پردازش‌شده)."
+
+msgid "Batch Migration is paused (%1$d / %2$d processed). Auto-resumes in %3$s."
+msgstr "مهاجرت دسته‌ای متوقف شده است (%1$d / %2$d پردازش‌شده). ازسرگیری خودکار در %3$s."
+
+msgid "Batch Migration is paused after %1$d of %2$d users. %3$d migrated and %4$d already current."
+msgstr "مهاجرت دسته‌ای پس از %1$d از %2$d کاربر متوقف شد. %3$d مهاجرت یافت و %4$d مورد از قبل به‌روز بود."
+
+msgid "Batch Migration was cancelled (%1$d / %2$d processed; %3$d migrated). Processed data was kept."
+msgstr "مهاجرت دسته‌ای لغو شد (%1$d / %2$d پردازش‌شده؛ %3$d مهاجرت‌یافته). داده‌های پردازش‌شده حفظ شدند."
+
+msgid "Batch Migration was cancelled after %1$d of %2$d users. %3$d migrated and %4$d already current were kept."
+msgstr "مهاجرت دسته‌ای پس از %1$d از %2$d کاربر لغو شد. %3$d مورد مهاجرت‌یافته و %4$d مورد از قبل به‌روز حفظ شدند."
+
+msgid "Cancel"
+msgstr "لغو"
+
+msgid "Cancel the active Batch Migration? Already migrated users will be kept."
+msgstr "مهاجرت دسته‌ای فعال لغو شود؟ کاربران مهاجرت‌یافته حفظ خواهند شد."
+
+msgid "Check \"Stay signed in\" by default"
+msgstr "تیک «مرا به خاطر بسپار» به‌طور پیش‌فرض فعال باشد"
+
+msgid "Choose where user_id is persisted in the visitor browser when enabled."
+msgstr "انتخاب کنید در صورت فعال بودن، user_id در کجای مرورگر بازدیدکننده ذخیره شود."
+
+msgid "Choose whether login and sign_up events fire immediately on the current page after authentication succeeds, or on the destination page after redirect."
+msgstr "انتخاب کنید رویدادهای login و sign_up بلافاصله پس از موفقیت احراز هویت در همین صفحه ارسال شوند یا پس از انتقال در صفحه مقصد."
+
+msgid "Choose whether the administrator enforces persistent sessions for everyone or shows a checkbox to visitors."
+msgstr "انتخاب کنید که مدیر نشست ماندگار را برای همه اجبار کند یا چک‌باکس انتخاب را به بازدیدکنندگان نمایش دهد."
+
+msgid "Configure provider credentials to check balance."
+msgstr "برای بررسی موجودی، اطلاعات اتصال ارائه‌دهنده را تنظیم کنید."
+
+msgid "Control how long signed-in users stay logged in and whether visitors choose on the form."
+msgstr "مدت ماندگاری ورود کاربران و نمایش یا عدم نمایش گزینه انتخاب در فرم را کنترل کنید."
+
+msgid "Cookie and LocalStorage"
+msgstr "کوکی و LocalStorage"
+
+msgid "Cookie only"
+msgstr "فقط کوکی"
+
+msgid "Could not retrieve balance. Check Operational Logs for details."
+msgstr "دریافت موجودی انجام نشد. برای جزئیات گزارش‌های عملیاتی را بررسی کنید."
+
+msgid "Could not sync account balance. Check provider credentials and Operational Logs."
+msgstr "همگام‌سازی موجودی حساب انجام نشد. اطلاعات اتصال ارائه‌دهنده و گزارش‌های عملیاتی را بررسی کنید."
+
+msgid "Data Layer"
+msgstr "لایه داده (Data Layer)"
+
+msgid "Data Layer tracking"
+msgstr "ردیابی لایه داده (Data Layer)"
+
+msgid "Enable Data Layer tracking"
+msgstr "فعال‌سازی ردیابی لایه داده"
+
+msgid "English"
+msgstr "انگلیسی"
+
+msgid "Event firing timing"
+msgstr "زمان ارسال رویداد"
+
+msgid "FarazSMS"
+msgstr "فراز اس‌ام‌اس"
+
+msgid "Google Tag Manager dataLayer events and user_id tracking."
+msgstr "رویدادهای dataLayer در گوگل تگ منیجر و ردیابی user_id."
+
+msgid "Hours"
+msgstr "ساعت"
+
+msgid "How many days a remembered user stays signed in (1–365 days)."
+msgstr "مدت زمانی که کاربر با نشست ماندگار وارد می‌ماند (۱ تا ۳۶۵ روز)."
+
+msgid "Immediately after success (same page)"
+msgstr "بلافاصله پس از موفقیت (در همین صفحه)"
+
+msgid "Leave empty to use Peyvast Auth logout settings"
+msgstr "برای استفاده از تنظیمات خروج پیوست خالی بگذارید"
+
+msgid "Let users choose (show checkbox in form)"
+msgstr "اجازه انتخاب به کاربر (نمایش چک‌باکس در فرم)"
+
+msgid "Line number"
+msgstr "شماره خط"
+
+msgid "LocalStorage only"
+msgstr "فقط LocalStorage"
+
+msgid "Logout"
+msgstr "خروج"
+
+msgid "Logout URL"
+msgstr "لینک خروج"
+
+msgid "Logout custom redirect URL (optional)"
+msgstr "نشانی بازگشت سفارشی پس از خروج (اختیاری)"
+
+msgid "Minutes"
+msgstr "دقیقه"
+
+msgid "No configured SMS providers support account balance lookup."
+msgstr "هیچ ارائه‌دهنده پیامک پیکربندی‌شده‌ای از دریافت موجودی پشتیبانی نمی‌کند."
+
+msgid "Not configured"
+msgstr "پیکربندی نشده"
+
+msgid "Not synced"
+msgstr "همگام‌سازی نشده"
+
+msgid "Not synced yet."
+msgstr "هنوز همگام‌سازی نشده است."
+
+msgid "Number format"
+msgstr "فرمت اعداد"
+
+msgid "Pattern-based API key delivery."
+msgstr "ارسال الگو با کلید API."
+
+msgid "Pause"
+msgstr "توقف موقت"
+
+msgid "Pause duration"
+msgstr "مدت توقف موقت"
+
+msgid "Pause duration unit"
+msgstr "واحد مدت توقف موقت"
+
+msgid "Persian"
+msgstr "فارسی"
+
+msgid "Push authentication events and user_id into window.dataLayer after successful login or registration."
+msgstr "ارسال رویدادهای احراز هویت و user_id به window.dataLayer پس از ورود یا ثبت‌نام موفق."
+
+msgid "Push login event to dataLayer"
+msgstr "ارسال رویداد login به dataLayer"
+
+msgid "Push sign_up event to dataLayer"
+msgstr "ارسال رویداد sign_up به dataLayer"
+
+msgid "Pushes { event: \"login\", method } when an existing user completes login."
+msgstr "هنگام تکمیل ورود کاربر موجود، { event: \"login\", method } را ارسال می‌کند."
+
+msgid "Pushes { event: \"sign_up\", method } when a new user completes registration."
+msgstr "هنگام تکمیل ثبت‌نام کاربر جدید، { event: \"sign_up\", method } را ارسال می‌کند."
+
+msgid "Resume"
+msgstr "ادامه"
+
+msgid "Rials"
+msgstr "ریال"
+
+msgid "Seconds"
+msgstr "ثانیه"
+
+msgid "Send a sync request to fetch the latest remaining credit from configured SMS providers."
+msgstr "برای دریافت آخرین اعتبار باقی‌مانده از ارائه‌دهندگان پیامک پیکربندی‌شده، درخواست همگام‌سازی ارسال کنید."
+
+msgid "Standard WordPress session (hide checkbox)"
+msgstr "نشست استاندارد وردپرس (مخفی کردن چک‌باکس)"
+
+msgid "Stay signed in"
+msgstr "مرا به خاطر بسپار"
+
+msgid "Stay signed in behavior"
+msgstr "رفتار ماندگاری ورود"
+
+msgid "Stay signed in duration (days)"
+msgstr "مدت ماندگاری ورود (روز)"
+
+msgid "Store and push unique user_id"
+msgstr "ذخیره و ارسال user_id یکتا"
+
+msgid "Stores the authenticated WordPress user ID under user_id (cookie / localStorage) and pushes it to window.dataLayer; cleared automatically on logout."
+msgstr "شناسه کاربری وردپرس کاربر احرازشده را در user_id (کوکی / localStorage) ذخیره و به window.dataLayer ارسال می‌کند؛ در زمان خروج به‌صورت خودکار پاک می‌شود."
+
+msgid "Sync"
+msgstr "همگام‌سازی"
+
+msgid "Sync all configured providers"
+msgstr "همگام‌سازی همه ارائه‌دهندگان پیکربندی‌شده"
+
+msgid "Sync and review SMS provider account credit balances."
+msgstr "همگام‌سازی و مشاهده موجودی حساب ارائه‌دهندگان پیامک."
+
+msgid "Sync balances"
+msgstr "همگام‌سازی موجودی‌ها"
+
+msgid "Synced"
+msgstr "همگام‌سازی شد"
+
+msgid "Syncing account balances…"
+msgstr "در حال همگام‌سازی موجودی حساب‌ها…"
+
+msgid "Unsupported"
+msgstr "پشتیبانی نمی‌شود"
+
+msgid "Until resumed"
+msgstr "تا زمان ادامه دستی"
+
+msgid "Updated: %s"
+msgstr "به‌روزرسانی: %s"
+
+msgid "Uses saved provider credentials. Save changes first if you recently updated an API key or password."
+msgstr "از اطلاعات ذخیره شده ارائه‌دهندگان استفاده می‌کند. اگر به‌تازگی کلید API یا رمز عبور را تغییر داده‌اید، ابتدا تغییرات را ذخیره کنید."
+
+msgid "When disabled, no user_id cookie/localStorage entries or dataLayer events are emitted."
+msgstr "در صورت غیرفعال بودن، هیچ مقدار user_id در کوکی/localStorage یا رویدادی در dataLayer ثبت نمی‌شود."
+
+msgid "user_id storage target"
+msgstr "محل ذخیره user_id"
 
 #~ msgid ""
 #~ "Authentication delivery is temporarily unavailable. Please try again in a "

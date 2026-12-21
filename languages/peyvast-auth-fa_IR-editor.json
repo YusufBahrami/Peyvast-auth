@@ -1,5 +1,5 @@
 {
-  "translation-revision-date": "2026-08-29",
+  "translation-revision-date": "2026-12-21",
   "generator": "peyvast-auth build",
   "source": "languages/peyvast-auth-fa_IR.po",
   "locale_data": {
@@ -1650,9 +1650,6 @@
       "Runs in the background. Reads user_login as the source and fills the plugin phone field; usernames never change. Back up before running.": [
         "در پس‌زمینه اجرا می‌شود. منبع داده user_login است و شماره همراه در فیلد تلفن افزونه ذخیره می‌شود؛ نام کاربری هرگز تغییر نمی‌کند. پیش از اجرا نسخه پشتیبان بگیرید."
       ],
-      "Peyvast Auth": [
-        "احراز هویت پیوست"
-      ],
       "Peyvast Agency": [
         "آژانس پیوست"
       ],
@@ -1853,6 +1850,135 @@
       ],
       "You are not allowed to validate user meta.": [
         "شما اجازه اعتبارسنجی متای کاربران را ندارید."
+      ],
+      "Alignment": [
+        "چینش"
+      ],
+      "Back Button": [
+        "دکمه بازگشت"
+      ],
+      "Bottom": [
+        "پایین"
+      ],
+      "Center": [
+        "وسط"
+      ],
+      "Checkbox Appearance": [
+        "ظاهر چک‌باکس"
+      ],
+      "Checkbox background": [
+        "پس‌زمینه چک‌باکس"
+      ],
+      "Checkbox border": [
+        "حاشیه چک‌باکس"
+      ],
+      "Checkbox size": [
+        "اندازه چک‌باکس"
+      ],
+      "Checkbox text": [
+        "متن چک‌باکس"
+      ],
+      "Checked background": [
+        "پس‌زمینه در حالت انتخاب"
+      ],
+      "Checked border color": [
+        "رنگ حاشیه در حالت انتخاب"
+      ],
+      "Checkmark color": [
+        "رنگ تیک"
+      ],
+      "End": [
+        "انتها"
+      ],
+      "Field Text": [
+        "متن فیلدها"
+      ],
+      "First name": [
+        "نام"
+      ],
+      "Focus box shadow": [
+        "سایه در حالت فوکوس"
+      ],
+      "Font size": [
+        "اندازه فونت"
+      ],
+      "Icon color": [
+        "رنگ آیکن"
+      ],
+      "Icon size": [
+        "اندازه آیکن"
+      ],
+      "Input Appearance": [
+        "ظاهر ورودی"
+      ],
+      "Label Typography": [
+        "تایپوگرافی برچسب"
+      ],
+      "Labels and Placeholders": [
+        "برچسب‌ها و متن‌های جایگزین"
+      ],
+      "Last name": [
+        "نام خانوادگی"
+      ],
+      "Left": [
+        "چپ"
+      ],
+      "Letter spacing": [
+        "فاصله حروف"
+      ],
+      "Line height": [
+        "ارتفاع خط"
+      ],
+      "OTP Fields": [
+        "فیلدهای کد تأیید"
+      ],
+      "OTP field height": [
+        "ارتفاع فیلد کد تأیید"
+      ],
+      "OTP field width": [
+        "عرض فیلد کد تأیید"
+      ],
+      "Registration information": [
+        "اطلاعات ثبت‌نام"
+      ],
+      "Remove icon": [
+        "حذف آیکن"
+      ],
+      "Right": [
+        "راست"
+      ],
+      "Shown on the sign-in form only when Stay signed in behavior is set to \"Let users choose\" in Peyvast Authentication Settings.": [
+        "تنها زمانی در فرم ورود نمایش داده می‌شود که رفتار ماندگاری ورود در تنظیمات احراز هویت پیوست روی «اجازه انتخاب به کاربر» تنظیم شده باشد."
+      ],
+      "Stage Content": [
+        "محتوای مرحله"
+      ],
+      "Stage Typography and Spacing": [
+        "تایپوگرافی و فاصله‌گذاری مرحله"
+      ],
+      "Start": [
+        "ابتدا"
+      ],
+      "Stay Signed In": [
+        "مرا به خاطر بسپار"
+      ],
+      "Supported variable: {method}. Shows the enabled sign-in method for that flow.": [
+        "متغیر پشتیبانی‌شده: {method}. روش ورود فعال برای آن جریان را نمایش می‌دهد."
+      ],
+      "Supported variables": [
+        "متغیرهای پشتیبانی‌شده"
+      ],
+      "Text color": [
+        "رنگ متن"
+      ],
+      "Top": [
+        "بالا"
+      ],
+      "Used when visible text is hidden.": [
+        "زمانی استفاده می‌شود که متن قابل مشاهده مخفی است."
+      ],
+      "Validation and Errors": [
+        "اعتبارسنجی و خطاها"
       ]
     }
   }

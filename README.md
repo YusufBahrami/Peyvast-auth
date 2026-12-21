@@ -16,7 +16,7 @@ Custom templates are therefore not rewritten to Persian or RTL. Only the OTP val
 
 ### Provider configuration
 
-SMS configuration remains under `providers.sms` and `providers.sms_credentials`. Email configuration is stored under `providers.email`. The default sender name is the current site name; the default sender address is `noreply@{site_domain}` derived from the current WordPress site URL.
+SMS configuration remains under `providers.sms` and `providers.sms_credentials` (supporting Kavenegar, Melipayamak, Msgway, Sms.ir, IPPanel API-key and username/password, and FarazSMS pattern API). Email configuration is stored under `providers.email`. The default sender name is the current site name; the default sender address is `noreply@{site_domain}` derived from the current WordPress site URL.
 
 The administrative `settings` endpoint accepts the same `peyvast_auth_settings[providers][email]` structure as the settings UI. The `test-provider` endpoint accepts `channel=sms` for SMS tests or `channel=email` with an `email` recipient for WordPress mail tests. The `peyvast_auth_settings` REST argument is an object and preserves the nested settings structure; authorization, nonce verification, and `Settings::sanitize()` remain server-side enforcement boundaries.
 
@@ -30,9 +30,8 @@ The Peyvast Mobile Number field on user profiles accepts supported national and 
 2. The server normalizes the identifier, checks configured capabilities, resolves existing identity data, evaluates server-side security buckets, and applies the resend cooldown.
 3. A challenge stores only an HMAC OTP digest, expiry, purpose, a site-keyed HMAC identifier hash, delivery channels, and an opaque guest-session binding.
 4. The primary code is delivered through the configured SMS or email adapter **inside the same request**. The code is encrypted at rest in a short-lived delivery staging row and never leaves the server in plaintext. When authenticating with a mobile phone number (or dual-channel username where SMS succeeds), SMS is sent synchronously and any optional secondary email copy (`otp_email_for_phone` / `email_copy_for_phone`) is queued asynchronously via Action Scheduler (`HOOK_DELIVER_EMAIL_COPY`) reading from the encrypted staging row so slow or failing SMTP never blocks or invalidates SMS delivery while both provider logs stay linked on the same request timeline. On primary failure the challenge is invalidated, the staging row is deleted, and the request returns an explicit delivery error instead of pretending a code was sent. Nothing is retried in the background, so a failed code can never arrive later. If the staging row cannot be persisted, the request fails fast with a storage error before any provider call.
-5. The browser submits `verify-otp` with the challenge ID and code.
-6. Successful verification creates a short-lived, single-use verification token.
-7. `otp-login` consumes that token and creates the WordPress session. If no account exists, `register` consumes the registration token instead.
+5. The browser submits `verify-otp` with the challenge ID and code (passing `complete_login: true` for OTP sign-in).
+6. For existing accounts (`purpose === 'otp_login'`), `verify-otp` atomically marks the challenge verified and consumed and signs the user in directly in one REST request; for new registrations or password resets, it returns a short-lived, single-use verification token consumed by `register` or `reset-password` (`otp-login` remains supported for backwards compatibility).
 
 ### Logout links and redirects
 
@@ -77,8 +76,6 @@ Registration requires a verified phone OTP. The service acquires phone, email, a
 
 ### Password recovery
 
-### Password recovery
-
 `send-otp` with purpose `password_reset` only proceeds for an existing phone or email identity; unknown identifiers receive a success-shaped neutral response so account existence is not disclosed. The verified reset token is bound to the intended user and held in a recoverable processing state until the new password is persisted and verified and all existing WordPress sessions are revoked; it is consumed only after every step succeeds, and released for a clean retry on failure. The user must then sign in separately.
 
 ### Google sign-in
@@ -117,7 +114,7 @@ Activation creates five InnoDB tables using the WordPress database prefix:
 - `{prefix}peyvast_auth_phone_identity`
 - `{prefix}peyvast_auth_logs`
 - `{prefix}peyvast_auth_security_state`
-- `{prefix}peyvast_auth_otp_deliveries` (encrypted at-rest delivery staging rows, and the queue for OTP transactions created before 1.0.1)
+- `{prefix}peyvast_auth_otp_deliveries` (encrypted at-rest delivery staging rows, async secondary email copy staging, and the queue for legacy OTP transactions created before 1.0.1)
 
 The plugin stores its settings and operational keys under the `peyvast_auth_` namespace. Uninstall cleanup is conditional on the administrator's **delete data on uninstall** setting and removes migration cancellation state together with the other plugin-owned options.
 
@@ -125,26 +122,26 @@ The plugin stores its settings and operational keys under the `peyvast_auth_` na
 
 The plugin bundles Action Scheduler in `lib/action-scheduler` and loads it through its official bootstrap, registering a version so it coexists with WooCommerce or any other plugin that provides Action Scheduler (the newest registered version wins). All background work runs on Action Scheduler in the dedicated `peyvast-auth` group:
 
-- **Recurring jobs:** expired OTP challenge cleanup (every 15 minutes), log retention cleanup (daily), security-state cleanup (daily), and a schema watchdog (daily).
-- **Chained single-action jobs:** phone migration batches and phone-identity index rebuild batches — one batch per action, idempotent, serialized by named database locks across the complete state-lock acquisition sequence, retried with exponential backoff, and re-armed by a watchdog when a chain stalls.
-- **Async delivery:** OTP provider delivery and lazy phone migration run outside the request.
+- **Recurring jobs:** expired OTP challenge/orphan delivery cleanup (every 15 minutes), security-state cleanup (every 6 hours), and log retention, Action Scheduler plugin-row/transient maintenance, schema watchdog, and migration watchdog (daily).
+- **Chained single-action jobs:** phone migration batches (with pause/resume/cancel lifecycle) and phone-identity index rebuild batches — one batch per action, idempotent, serialized by named database locks across the complete state-lock acquisition sequence, retried with exponential backoff, and re-armed by a watchdog when a chain stalls.
+- **Async background work:** secondary email OTP copies (`HOOK_DELIVER_EMAIL_COPY`) and lazy phone migration (`HOOK_LAZY_PHONE_MIGRATION`) run asynchronously outside the login/send request (primary OTP delivery stays synchronous inside `send-otp`).
 
-Recurring jobs are created on activation and recovered if missing; deactivation cancels only Peyvast Auth-owned actions. Batch migration notices are presentation-only and reflect the backend `idle`, `busy`, `running`, `needs_review`, `completed`, and `failed` states.
+Recurring jobs are created on activation and recovered through throttled admin/cron checks; deactivation cancels only Peyvast Auth-owned actions. Batch migration notices are presentation-only and reflect the backend `idle`, `busy`, `running`, `needs_review`, `completed`, and `failed` states.
 
 ## Deployment notes
 
-WordPress Studio uses SQLite through its compatibility layer for local development. Production deployments should use MySQL or MariaDB because the plugin relies on MySQL-native row/advisory locking and bounded SQL operations; SQLite compatibility in Studio is not a production support promise. The plugin detects a non-MySQL database engine at runtime and shows an admin notice explaining that MySQL/MariaDB is required for production.
+Peyvast Auth targets single-site WordPress installations (multisite activation is explicitly rejected). WordPress Studio uses SQLite through its compatibility layer for local development. Production deployments should use MySQL or MariaDB because the plugin relies on MySQL-native row/advisory locking and bounded SQL operations; SQLite compatibility in Studio is not a production support promise. The plugin detects a non-MySQL database engine at runtime and shows an admin notice explaining that MySQL/MariaDB is required for production.
 
 ## REST endpoints
 
-Public endpoints: `send-otp`, `delivery-status`, `verify-otp`, `otp-login`, `register`, `password-login`, `reset-password`, `google-login`, `logout`, and `security-status`. Administrative endpoints: `settings`, `security-blocks`, `migrate-user-phone`, `migration-status`, `migration-notice`, `validate-phone-meta`, and `test-provider`.
+Public endpoints: `send-otp`, `delivery-status`, `verify-otp`, `otp-login`, `register`, `password-login`, `reset-password`, `google-login`, `logout`, and `security-status`. Administrative endpoints: `settings`, `security-blocks`, `migrate-user-phone`, `migration-status`, `migration-pause`, `migration-resume`, `migration-cancel`, `migration-notice`, `validate-phone-meta`, `sync-provider-balance`, and `test-provider`.
 
 All endpoints are POST routes with argument schemas. Public permission callbacks verify the nonce and origin; administrative routes additionally require `manage_options`. Identity, guest-session, and security checks are performed by the controller/service layer.
 
 ## Integrations
 
 - **Blocks:** authentication and back-button blocks registered from WordPress block metadata, with server rendering and editor controls.
-- **Bricks:** authentication/back-button elements and dynamic tags. Use `{peyvast_auth_current_url}` for the current request URL, including its UTF-8 path and query string (excluding any transient `peyvast_auth_refresh` query parameter). The server-side tag cannot include browser-only fragments (`#...`), which are not sent to WordPress. Dynamic data is resolved in configurable text fields, while styling uses Bricks element controls.
+- **Bricks:** authentication/back-button elements and dynamic tags. Use `{peyvast_auth_current_url}` for the current request URL (including its UTF-8 path and query string, excluding `peyvast_auth_refresh`; browser-only `#...` fragments are unavailable server-side) and `{peyvast_auth_logout_url}` (with optional `:redirect` / `:current` arguments) for nonced logout links. Dynamic data is resolved in configurable text fields, while styling uses Bricks element controls (including the **Stay signed in** group).
 - **Back navigation:** the back button returns to the last visited authentication stage; on the initial stage it uses browser history to return to the previous page.
 - **WooCommerce:** optional customer phone synchronization, account/checkout/order-receipt redirects, notices, and HPOS compatibility declaration.
 - **WordPress Privacy:** phone export and erasure, related OTP/index/log cleanup.
@@ -154,11 +151,3 @@ All endpoints are POST routes with argument schemas. Public permission callbacks
 Phone numbers are normalized into a canonical Iranian mobile representation. The primary phone is stored in `_peyvast_auth_phone`; a keyed canonical hash is stored in `_peyvast_auth_phone_canonical`; the identity table accelerates lookup. Privacy erasure removes these values and related plugin-owned rows.
 
 See `ARCHITECTURE.md` for detailed components and data flow, `STRUCTURE.md` for the repository map, `document.md` for the current technical reference, `CONTROLLER_AUDIT.md` for the Bricks and Blocks editor control-to-renderer map, and `SECURITY.md` for security design and vulnerability reporting.
-
-## Production Architecture Notes (1.0.1)
-
-Peyvast Auth 1.0.1 is intended for single-site WordPress installations. Multisite activation is explicitly rejected.
-
-Phone identity indexing is performed in background batches. Authentication requests never perform a database-wide phone-meta scan or index rebuild. Rebuilds use keyset cursors and resumable Action Scheduler jobs.
-
-Initial OTP provider delivery happens synchronously inside the authentication request, so the user-visible latency is application processing plus provider latency without any queue dispatch delay. `send-otp` returns `delivery_status: delivered` only after the configured channels accepted the code; the `delivery-status` endpoint and its bounded polling remain in place for transactions queued by earlier versions and are only used for `queued`/`retrying` responses. Action Scheduler keeps running the background work (maintenance, cleanup, watchdogs, phone migration, identity-index rebuild, lazy migration) and drains already-queued OTP delivery actions safely. When phone OTP is configured for secondary email delivery, the API exposes only the presence of the email channel and a privacy-safe masked presentation; the raw account email is never returned.

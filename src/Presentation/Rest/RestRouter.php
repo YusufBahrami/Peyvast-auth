@@ -169,7 +169,7 @@ final class RestRouter {
 				'args'                => array(
 					'nonce'    => $nonce,
 					'channel'  => array( 'type' => 'string', 'enum' => array( 'sms', 'email' ), 'default' => 'sms' ),
-					'provider' => array( 'type' => 'string', 'enum' => array( 'kavenegar', 'melipayamak', 'msgway', 'smsir', 'ippanel', 'ippanel_username_password', 'none' ) ),
+					'provider' => array( 'type' => 'string', 'enum' => array( 'kavenegar', 'melipayamak', 'msgway', 'smsir', 'ippanel', 'ippanel_username_password', 'farazsms', 'none' ) ),
 					'phone'    => self::text(),
 					'email'    => array( 'type' => 'string', 'sanitize_callback' => 'sanitize_email' ),
 				),
@@ -246,6 +246,13 @@ final class RestRouter {
 				'args'     => array(
 					'nonce'    => $nonce,
 					'meta_key' => array( 'type' => 'string', 'required' => true, 'sanitize_callback' => 'sanitize_text_field' ),
+				),
+			),
+			'sync-provider-balance' => array(
+				'callback' => array( AdminSettingsController::class, 'sync_provider_balance' ),
+				'args'     => array(
+					'nonce'    => $nonce,
+					'provider' => array( 'type' => 'string', 'enum' => array( 'all', 'kavenegar', 'melipayamak', 'msgway', 'smsir', 'ippanel', 'ippanel_username_password', 'farazsms' ), 'default' => 'all' ),
 				),
 			),
 		);

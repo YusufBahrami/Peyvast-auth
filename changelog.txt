@@ -1,6 +1,16 @@
 Peyvast Auth Changelog
 ======================
 
+1.1.1 (2026-12-21)
+---------------------------------
+
+Added
+- **FarazSMS** pattern-based SMS provider adapter (`Infrastructure\Providers\SMS\FarazSms` using `POST https://api.iranpayamak.com/ws/v1/sms/pattern` with `Api-Key` header, `code`, `recipient`, `line_number`, `number_format: "english"`, and `attributes` pattern parameter mapping), wired into Settings, `ProviderManager`, and `/test-provider`.
+- **Account Balance** panel inside the **Providers** settings tab (automatically showing the currently selected SMS provider's credit balance and a live **Sync** button) backed by `BalanceProviderInterface`, `BalanceService`, `ProviderManager::get_balance()`, and admin REST route `sync-provider-balance`, supporting official balance endpoints for FarazSMS (`GET /ws/v1/account/balance`), Kavenegar (`GET /account/info.json`), SMS.ir (`GET /v1/credit`), IPPanel API key (`GET /v1/api/payment/credit/mine`), IPPanel username/password (`POST services.jspd` `op=credit`), and Melipayamak (`POST SendSMS/GetCredit` with SOAP `GetCredit` fallback), persisting cached snapshots under `peyvast_auth_provider_balances`.
+
+Documentation
+- Updated plugin version metadata and technical documentation (`README.md`, `readme.txt`, `ARCHITECTURE.md`, `STRUCTURE.md`, `document.md`, `SECURITY.md`, `CONTROLLER_AUDIT.md`) to `1.1.1`, removing stale `1.0.1` architecture notes, aligning Action Scheduler cadences and async secondary email descriptions, and removing duplicate/outdated doc entries.
+
 1.1.0 (2026-12-21)
 ---------------------------------
 

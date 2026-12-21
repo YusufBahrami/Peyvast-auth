@@ -6,7 +6,7 @@
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: Peyvast Auth 1.0.0\n"
+"Project-Id-Version: Peyvast Auth 1.1.1\n"
 "Report-Msgid-Bugs-To: yusufbahrami985@gmail.com\n"
 "POT-Creation-Date: 2026-09-13 04:29+0330\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
@@ -2328,4 +2328,373 @@ msgstr ""
 
 #: src/Presentation/Rest/RestRouter.php:21
 msgid "Sorry, you are not allowed to do that."
+msgstr ""
+
+msgid "Account Balance"
+msgstr ""
+
+msgid "Account balance could not be synced. Please try again."
+msgstr ""
+
+msgid "Account balance sync completed with some errors. Check Operational Logs for details."
+msgstr ""
+
+msgid "Account balance synced successfully."
+msgstr ""
+
+msgid "Active"
+msgstr ""
+
+msgid "Add to Menu"
+msgstr ""
+
+msgid "After redirect to destination page"
+msgstr ""
+
+msgid "Always stay signed in (hide checkbox)"
+msgstr ""
+
+msgid "Balance API is not available in public provider docs."
+msgstr ""
+
+msgid "Balance sync failed."
+msgstr ""
+
+msgid "Batch Migration is paused (%1$d / %2$d processed) until resumed."
+msgstr ""
+
+msgid "Batch Migration is paused (%1$d / %2$d processed). Auto-resumes in %3$s."
+msgstr ""
+
+msgid "Batch Migration is paused after %1$d of %2$d users. %3$d migrated and %4$d already current."
+msgstr ""
+
+msgid "Batch Migration was cancelled (%1$d / %2$d processed; %3$d migrated). Processed data was kept."
+msgstr ""
+
+msgid "Batch Migration was cancelled after %1$d of %2$d users. %3$d migrated and %4$d already current were kept."
+msgstr ""
+
+msgid "Cancel"
+msgstr ""
+
+msgid "Cancel the active Batch Migration? Already migrated users will be kept."
+msgstr ""
+
+msgid "Check \"Stay signed in\" by default"
+msgstr ""
+
+msgid "Choose where user_id is persisted in the visitor browser when enabled."
+msgstr ""
+
+msgid "Choose whether login and sign_up events fire immediately on the current page after authentication succeeds, or on the destination page after redirect."
+msgstr ""
+
+msgid "Choose whether the administrator enforces persistent sessions for everyone or shows a checkbox to visitors."
+msgstr ""
+
+msgid "Configure provider credentials to check balance."
+msgstr ""
+
+msgid "Control how long signed-in users stay logged in and whether visitors choose on the form."
+msgstr ""
+
+msgid "Cookie and LocalStorage"
+msgstr ""
+
+msgid "Cookie only"
+msgstr ""
+
+msgid "Could not retrieve balance. Check Operational Logs for details."
+msgstr ""
+
+msgid "Could not sync account balance. Check provider credentials and Operational Logs."
+msgstr ""
+
+msgid "Data Layer"
+msgstr ""
+
+msgid "Data Layer tracking"
+msgstr ""
+
+msgid "Enable Data Layer tracking"
+msgstr ""
+
+msgid "English"
+msgstr ""
+
+msgid "Event firing timing"
+msgstr ""
+
+msgid "FarazSMS"
+msgstr ""
+
+msgid "Google Tag Manager dataLayer events and user_id tracking."
+msgstr ""
+
+msgid "Hours"
+msgstr ""
+
+msgid "How many days a remembered user stays signed in (1–365 days)."
+msgstr ""
+
+msgid "Immediately after success (same page)"
+msgstr ""
+
+msgid "Leave empty to use Peyvast Auth logout settings"
+msgstr ""
+
+msgid "Let users choose (show checkbox in form)"
+msgstr ""
+
+msgid "Line number"
+msgstr ""
+
+msgid "LocalStorage only"
+msgstr ""
+
+msgid "Logout"
+msgstr ""
+
+msgid "Logout URL"
+msgstr ""
+
+msgid "Logout custom redirect URL (optional)"
+msgstr ""
+
+msgid "Minutes"
+msgstr ""
+
+msgid "No configured SMS providers support account balance lookup."
+msgstr ""
+
+msgid "Not configured"
+msgstr ""
+
+msgid "Not synced"
+msgstr ""
+
+msgid "Not synced yet."
+msgstr ""
+
+msgid "Number format"
+msgstr ""
+
+msgid "Pattern-based API key delivery."
+msgstr ""
+
+msgid "Pause"
+msgstr ""
+
+msgid "Pause duration"
+msgstr ""
+
+msgid "Pause duration unit"
+msgstr ""
+
+msgid "Persian"
+msgstr ""
+
+msgid "Push authentication events and user_id into window.dataLayer after successful login or registration."
+msgstr ""
+
+msgid "Push login event to dataLayer"
+msgstr ""
+
+msgid "Push sign_up event to dataLayer"
+msgstr ""
+
+msgid "Pushes { event: \"login\", method } when an existing user completes login."
+msgstr ""
+
+msgid "Pushes { event: \"sign_up\", method } when a new user completes registration."
+msgstr ""
+
+msgid "Resume"
+msgstr ""
+
+msgid "Rials"
+msgstr ""
+
+msgid "Seconds"
+msgstr ""
+
+msgid "Send a sync request to fetch the latest remaining credit from configured SMS providers."
+msgstr ""
+
+msgid "Standard WordPress session (hide checkbox)"
+msgstr ""
+
+msgid "Stay signed in"
+msgstr ""
+
+msgid "Stay signed in behavior"
+msgstr ""
+
+msgid "Stay signed in duration (days)"
+msgstr ""
+
+msgid "Store and push unique user_id"
+msgstr ""
+
+msgid "Stores the authenticated WordPress user ID under user_id (cookie / localStorage) and pushes it to window.dataLayer; cleared automatically on logout."
+msgstr ""
+
+msgid "Sync"
+msgstr ""
+
+msgid "Sync all configured providers"
+msgstr ""
+
+msgid "Sync and review SMS provider account credit balances."
+msgstr ""
+
+msgid "Sync balances"
+msgstr ""
+
+msgid "Synced"
+msgstr ""
+
+msgid "Syncing account balances…"
+msgstr ""
+
+msgid "Unsupported"
+msgstr ""
+
+msgid "Until resumed"
+msgstr ""
+
+msgid "Updated: %s"
+msgstr ""
+
+msgid "Uses saved provider credentials. Save changes first if you recently updated an API key or password."
+msgstr ""
+
+msgid "When disabled, no user_id cookie/localStorage entries or dataLayer events are emitted."
+msgstr ""
+
+msgid "user_id storage target"
+msgstr ""
+
+msgid "Alignment"
+msgstr ""
+
+msgid "Back Button"
+msgstr ""
+
+msgid "Bottom"
+msgstr ""
+
+msgid "Center"
+msgstr ""
+
+msgid "Checkbox Appearance"
+msgstr ""
+
+msgid "Checkbox background"
+msgstr ""
+
+msgid "Checkbox border"
+msgstr ""
+
+msgid "Checkbox size"
+msgstr ""
+
+msgid "Checkbox text"
+msgstr ""
+
+msgid "Checked background"
+msgstr ""
+
+msgid "Checked border color"
+msgstr ""
+
+msgid "Checkmark color"
+msgstr ""
+
+msgid "End"
+msgstr ""
+
+msgid "Field Text"
+msgstr ""
+
+msgid "Focus box shadow"
+msgstr ""
+
+msgid "Font size"
+msgstr ""
+
+msgid "Icon color"
+msgstr ""
+
+msgid "Icon size"
+msgstr ""
+
+msgid "Input Appearance"
+msgstr ""
+
+msgid "Label Typography"
+msgstr ""
+
+msgid "Labels and Placeholders"
+msgstr ""
+
+msgid "Left"
+msgstr ""
+
+msgid "Letter spacing"
+msgstr ""
+
+msgid "Line height"
+msgstr ""
+
+msgid "OTP Fields"
+msgstr ""
+
+msgid "OTP field height"
+msgstr ""
+
+msgid "OTP field width"
+msgstr ""
+
+msgid "Registration information"
+msgstr ""
+
+msgid "Remove icon"
+msgstr ""
+
+msgid "Right"
+msgstr ""
+
+msgid "Shown on the sign-in form only when Stay signed in behavior is set to \"Let users choose\" in Peyvast Authentication Settings."
+msgstr ""
+
+msgid "Stage Content"
+msgstr ""
+
+msgid "Stage Typography and Spacing"
+msgstr ""
+
+msgid "Start"
+msgstr ""
+
+msgid "Stay Signed In"
+msgstr ""
+
+msgid "Supported variable: {method}. Shows the enabled sign-in method for that flow."
+msgstr ""
+
+msgid "Supported variables"
+msgstr ""
+
+msgid "Text color"
+msgstr ""
+
+msgid "Top"
+msgstr ""
+
+msgid "Used when visible text is hidden."
+msgstr ""
+
+msgid "Validation and Errors"
 msgstr ""

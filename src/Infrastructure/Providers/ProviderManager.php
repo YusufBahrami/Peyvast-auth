@@ -4,6 +4,7 @@ namespace Peyvast\Auth\Infrastructure\Providers;
 use Peyvast\Auth\Core\Config\Settings;
 use Peyvast\Auth\Infrastructure\Logging\Logger;
 use Peyvast\Auth\Infrastructure\Providers\Email\WordPressMail;
+use Peyvast\Auth\Infrastructure\Providers\SMS\FarazSms;
 use Peyvast\Auth\Infrastructure\Providers\SMS\IpPanel;
 use Peyvast\Auth\Infrastructure\Providers\SMS\IpPanelUsernamePassword;
 use Peyvast\Auth\Infrastructure\Providers\SMS\Kavenegar;
@@ -29,6 +30,20 @@ final class ProviderManager {
 		return wp_remote_post( $url, array_merge( $defaults, $args ) );
 	}
 
+	/**
+	 * Shared hardened HTTP GET helper for SMS providers (strict TLS, no redirects, configured timeout).
+	 *
+	 * @return array|\WP_Error
+	 */
+	public static function http_get( string $url, array $args = array() ) {
+		$defaults = array(
+			'timeout'     => max( 1, (int) Settings::get( 'providers.sms.timeout', 10 ) ),
+			'redirection' => 0,
+			'sslverify'   => true,
+		);
+		return wp_remote_get( $url, array_merge( $defaults, $args ) );
+	}
+
 	private static function sms_provider( $id ) {
 		switch ( (string) $id ) {
 			case 'kavenegar':
@@ -43,6 +58,8 @@ final class ProviderManager {
 				return new IpPanel();
 			case 'ippanel_username_password':
 				return new IpPanelUsernamePassword();
+			case 'farazsms':
+				return new FarazSms();
 			default:
 				return null;
 		}
@@ -81,6 +98,59 @@ final class ProviderManager {
 				)
 			);
 			self::log_result( $result, $context );
+			return $result;
+		}
+	}
+
+	public static function get_balance( string $id ): ProviderResult {
+		$provider = self::sms_provider( $id );
+		if ( ! $provider instanceof BalanceProviderInterface ) {
+			return new ProviderResult( false, $id, 'Balance lookup not supported' );
+		}
+		$started = microtime( true );
+		try {
+			$result                      = self::normalize_result( $provider->balance(), $id );
+			$result->meta                = self::prepare_diagnostics( $result->meta );
+			$result->meta['duration_ms'] = round( ( microtime( true ) - $started ) * 1000, 2 );
+			Logger::log(
+				$result->success ? 'info' : 'error',
+				'provider',
+				$result->success ? 'balance_sync_success' : 'balance_sync_failed',
+				$result->success ? 'Provider balance synced.' : 'Provider balance sync failed.',
+				array(
+					'provider' => $result->provider,
+					'success'  => $result->success,
+					'message'  => $result->message,
+					'meta'     => $result->meta,
+				),
+				get_current_user_id(),
+				$result->provider
+			);
+			return $result;
+		} catch ( \Throwable $e ) {
+			$result = new ProviderResult(
+				false,
+				$id,
+				'Provider exception',
+				array(
+					'duration_ms'     => round( ( microtime( true ) - $started ) * 1000, 2 ),
+					'exception_class' => get_class( $e ),
+				)
+			);
+			Logger::log(
+				'error',
+				'provider',
+				'balance_sync_failed',
+				'Provider balance sync failed.',
+				array(
+					'provider' => $result->provider,
+					'success'  => false,
+					'message'  => $result->message,
+					'meta'     => $result->meta,
+				),
+				get_current_user_id(),
+				$result->provider
+			);
 			return $result;
 		}
 	}

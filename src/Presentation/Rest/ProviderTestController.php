@@ -37,7 +37,7 @@ final class ProviderTestController {
 			return RestResponse::error( 'invalid_phone', __( 'Please enter a valid Iranian mobile number.', 'peyvast-auth' ) );
 		}
 		$active  = sanitize_key( (string) $request->get_param( 'provider' ) );
-		$allowed = array( 'kavenegar', 'melipayamak', 'msgway', 'smsir', 'ippanel', 'ippanel_username_password', 'none' );
+		$allowed = array( 'kavenegar', 'melipayamak', 'msgway', 'smsir', 'ippanel', 'ippanel_username_password', 'farazsms', 'none' );
 		if ( ! in_array( $active, $allowed, true ) ) {
 			$active = (string) Settings::get( 'providers.sms.active', 'none' );
 		}

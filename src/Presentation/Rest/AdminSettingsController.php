@@ -4,6 +4,7 @@ use Peyvast\Auth\Core\Config\Settings;
 use Peyvast\Auth\Domain\Security\Guard;
 use Peyvast\Auth\Domain\Phone\PhoneNumber;
 use Peyvast\Auth\Application\Migration\PhoneMigrationService;
+use Peyvast\Auth\Infrastructure\Providers\BalanceService;
 defined( 'ABSPATH' ) || exit;
 final class AdminSettingsController {
 	public static function settings( \WP_REST_Request $request ) {
@@ -23,6 +24,7 @@ final class AdminSettingsController {
 			array(
 				'message'          => __( 'Settings saved successfully.', 'peyvast-auth' ),
 				'migration_status' => PhoneMigrationService::status_summary(),
+				'balances'         => BalanceService::all(),
 			),
 			'admin'
 		);
@@ -135,6 +137,35 @@ final class AdminSettingsController {
 				'sample_count'  => $count,
 				'valid_count'   => $valid,
 				'invalid_count' => max( 0, $count - $valid ),
+			),
+			'admin'
+		);
+	}
+
+	public static function sync_provider_balance( \WP_REST_Request $request ) {
+		if ( $response = RestResponse::require_nonce( $request, 'peyvast_auth_settings' ) ) {
+			return $response;
+		}
+		$provider = sanitize_key( (string) $request->get_param( 'provider' ) );
+		if ( $provider === '' ) {
+			$provider = 'all';
+		}
+		$result = BalanceService::sync( $provider );
+		$synced = (int) ( $result['synced_count'] ?? 0 );
+		$failed = (int) ( $result['failed_count'] ?? 0 );
+		if ( $synced > 0 && $failed === 0 ) {
+			$message = __( 'Account balance synced successfully.', 'peyvast-auth' );
+		} elseif ( $synced > 0 && $failed > 0 ) {
+			$message = __( 'Account balance sync completed with some errors. Check Operational Logs for details.', 'peyvast-auth' );
+		} elseif ( $failed > 0 ) {
+			return RestResponse::error( 'balance_sync_failed', __( 'Could not sync account balance. Check provider credentials and Operational Logs.', 'peyvast-auth' ) );
+		} else {
+			$message = __( 'No configured SMS providers support account balance lookup.', 'peyvast-auth' );
+		}
+		return RestResponse::success(
+			array(
+				'message'  => $message,
+				'balances' => $result['balances'] ?? array(),
 			),
 			'admin'
 		);
