@@ -94,7 +94,8 @@ final class OtpService {
 			// Delivery is in-request: nothing is scheduled and no code can arrive later.
 			$delivery = OtpDeliveryHandler::deliver_now( (string) $row->challenge_id );
 			if ( ! empty( $delivery['success'] ) ) {
-				return $this->response_for( $row, false, $user, $normalized, array_keys( $channels ), $input_identifier, OtpDeliveryHandler::STATUS_DELIVERED );
+				$delivered_channels = ! empty( $delivery['channels'] ) ? $delivery['channels'] : array_keys( $channels );
+				return $this->response_for( $row, false, $user, $normalized, $delivered_channels, $input_identifier, OtpDeliveryHandler::STATUS_DELIVERED );
 			}
 
 			// A challenge must not stay usable for a code the user was told failed.
@@ -129,15 +130,25 @@ final class OtpService {
 		return $this->challenges->create( array( 'challenge_id' => wp_generate_uuid4(), 'identifier_type' => $type, 'identifier_hash' => $hash, 'identifier_value' => '', 'user_id' => $user_id, 'purpose' => $purpose, 'channels' => implode( ',', $channels ), 'otp_hash' => OtpPolicy::hash_code( $otp ), 'guest_session_hash' => $session_hash, 'expires_at' => gmdate( 'Y-m-d H:i:s', $now + $this->policy->expiration_seconds() ), 'resend_available_at' => gmdate( 'Y-m-d H:i:s', $now + $this->policy->resend_cooldown() ), 'attempts' => 0, 'verified_at' => null, 'consumed_at' => null, 'processing_at' => null, 'created_at' => gmdate( 'Y-m-d H:i:s', $now ), 'updated_at' => gmdate( 'Y-m-d H:i:s', $now ) ) );
 	}
 
-	public function verify( string $challenge_id, string $otp ) {
+	public function verify( string $challenge_id, string $otp, bool $consume_for_login = false ) {
 		$row = $this->challenges->find_challenge( $challenge_id );
 		if ( ! $row || ! $this->challenges->guest_session_matches( $row ) ) return new \WP_Error( 'session_invalid', __( 'Your verification session is no longer available. Please request a new code.', 'peyvast-auth' ) );
 		$guard = Guard::evaluate( Guard::SCOPE_OTP_VERIFY, array( 'identifier' => (string) $row->identifier_hash ) );
 		if ( ! $guard['allowed'] ) return new \WP_Error( $guard['blocked'] ? 'security_blocked' : 'verify_rate_limited', __( 'The number of requests exceeds the allowed limit.', 'peyvast-auth' ), $guard );
-		$token = wp_generate_password( 48, false, false );
-		$result = $this->challenges->verify_code( (int) $row->id, OtpPolicy::hash_code( trim( $otp ) ), hash( 'sha256', $token ), max( 1, (int) Settings::get( 'security.verify_limit', 5 ) ) );
+		$token       = wp_generate_password( 48, false, false );
+		$can_consume = $consume_for_login && (string) $row->purpose === 'otp_login' && (int) $row->user_id > 0;
+		$result      = $this->challenges->verify_code( (int) $row->id, OtpPolicy::hash_code( trim( $otp ) ), hash( 'sha256', $token ), max( 1, (int) Settings::get( 'security.verify_limit', 5 ) ), $can_consume );
 		if ( is_wp_error( $result ) ) return $result;
-		return array( 'verification_token' => $token, 'user_exists' => (int) $result->user_id > 0, 'next_stage' => (int) $result->user_id > 0 ? 'login' : 'register', 'purpose' => (string) $result->purpose, 'identifier_type' => (string) $result->identifier_type );
+		$consumed = $can_consume && ! empty( $result->consumed_at );
+		return array(
+			'verification_token' => $consumed ? '' : $token,
+			'user_exists'        => (int) $result->user_id > 0,
+			'next_stage'         => (int) $result->user_id > 0 ? 'login' : 'register',
+			'purpose'            => (string) $result->purpose,
+			'identifier_type'    => (string) $result->identifier_type,
+			'user_id'            => (int) $result->user_id,
+			'consumed'           => $consumed,
+		);
 	}
 	/**
 	 * Delivery state for a challenge whose code may still be in flight.
@@ -156,7 +167,7 @@ final class OtpService {
 		$challenge_id = (string) $row->challenge_id;
 		$delivery     = OtpDeliveryStore::row( $challenge_id );
 		if ( $delivery ) {
-			return array( 'delivery_status' => $this->staged_delivery_status( $challenge_id, (int) $delivery->attempts ) );
+			return array( 'delivery_status' => $this->staged_delivery_status( $challenge_id, (int) $delivery->attempts, $row, $delivery ) );
 		}
 		if ( ! empty( $row->consumed_at ) ) return array( 'delivery_status' => 'failed' );
 		if ( strtotime( (string) $row->expires_at ) <= time() ) return array( 'delivery_status' => 'failed' );
@@ -180,7 +191,14 @@ final class OtpService {
 	 * implies. Without a usable Action Scheduler the pending state is preserved
 	 * rather than reported as failed.
 	 */
-	private function staged_delivery_status( string $challenge_id, int $attempts ): string {
+	private function staged_delivery_status( string $challenge_id, int $attempts, $challenge_row = null, $delivery_row = null ): string {
+		if ( $challenge_row && empty( $challenge_row->consumed_at ) && strtotime( (string) $challenge_row->expires_at ) > time() && (string) ( $challenge_row->identifier_type ?? '' ) !== 'email' ) {
+			$payload = $delivery_row ? OtpDeliveryStore::payload_from_row( $delivery_row ) : null;
+			if ( is_array( $payload ) && empty( $payload['channels']['sms'] ) && ! empty( $payload['channels']['email'] ) ) {
+				// Primary SMS already succeeded; only the non-blocking secondary email copy remains staged.
+				return OtpDeliveryHandler::STATUS_DELIVERED;
+			}
+		}
 		$pending = $attempts > 0 ? 'retrying' : 'queued';
 		if ( $challenge_id === '' || ! Scheduler::available() ) {
 			return $pending;
@@ -332,10 +350,11 @@ final class OtpService {
 		$public_destinations  = $destinations;
 		$information          = InformationPresentation::build( $type, $input_identifier, $public_destinations );
 		if ( $delivery_status === '' && ! empty( $row->challenge_id ) ) {
-			$challenge_id = (string) $row->challenge_id;				$delivery_row = OtpDeliveryStore::row( $challenge_id );
-				if ( $delivery_row ) {
-					$delivery_status = $this->staged_delivery_status( $challenge_id, (int) $delivery_row->attempts );
-				}
+			$challenge_id = (string) $row->challenge_id;
+			$delivery_row = OtpDeliveryStore::row( $challenge_id );
+			if ( $delivery_row ) {
+				$delivery_status = $this->staged_delivery_status( $challenge_id, (int) $delivery_row->attempts, $row, $delivery_row );
+			}
 		}
 		return array( 'challenge_id' => (string) $row->challenge_id, 'identifier_type' => $type, 'delivery_status' => $delivery_status ?: 'delivered', 'restored' => $restored, 'retry_after' => max( 0, strtotime( (string) $row->resend_available_at ) - time() ), 'expires_in' => max( 0, strtotime( (string) $row->expires_at ) - time() ), 'channels' => $public_channels, 'information' => $information );
 	}

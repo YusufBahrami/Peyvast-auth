@@ -6,6 +6,7 @@ use Peyvast\Auth\Domain\Identity\IdentityResolution;
 use Peyvast\Auth\Infrastructure\Persistence\OtpChallengeStore;
 use Peyvast\Auth\Core\Config\Settings;
 use Peyvast\Auth\Infrastructure\Scheduling\Scheduler;
+use Peyvast\Auth\Infrastructure\WordPress\DataLayer;
 use Peyvast\Auth\Infrastructure\WordPress\GuestSession;
 use Peyvast\Auth\Domain\Authentication\AuthenticationAccountPolicy;
 use Peyvast\Auth\Infrastructure\Logging\Logger;
@@ -28,18 +29,48 @@ final class AuthenticationSessionService {
 		if ( ! AuthenticationAccountPolicy::can_login( $user, $method ) ) {
 			return new \WP_Error( 'account_not_allowed', __( 'This account is not allowed to sign in at this time.', 'peyvast-auth' ) );
 		}
-		wp_clear_auth_cookie();
+		$stay_mode = (string) Settings::get( 'authentication.stay_signed_in.mode', 'always' );
+		if ( $stay_mode === 'always' ) {
+			$remember = true;
+		} elseif ( $stay_mode === 'never' ) {
+			$remember = false;
+		}
+		if ( is_user_logged_in() && get_current_user_id() !== (int) $user->ID ) {
+			wp_clear_auth_cookie();
+		}
 		wp_set_current_user( $user->ID );
 		wp_set_auth_cookie( $user->ID, $remember, is_ssl() );
 		if ( class_exists( GuestSession::class ) ) GuestSession::rotate();
 		// Lazy migration is auxiliary: queued per user so it can never delay the login.
 		if ( Settings::get( 'migration.lazy_enabled', false ) ) {
-			if ( Scheduler::schedule_async( Scheduler::HOOK_LAZY_PHONE_MIGRATION, array( (int) $user->ID ), true ) <= 0 ) {
+			if ( Scheduler::schedule_async( Scheduler::HOOK_LAZY_PHONE_MIGRATION, array( (int) $user->ID ), true, 20 ) <= 0 ) {
 				Logger::warning( 'migration', 'lazy_migration_schedule_failed', 'Lazy phone migration could not be queued; authentication was not blocked.', array(), (int) $user->ID );
 			}
 		}
+		do_action( 'wp_login', $user->user_login, $user );
+		if ( function_exists( 'rocket_clean_user' ) ) {
+			rocket_clean_user( (int) $user->ID );
+		}
 		do_action( 'peyvast_auth_user_logged_in', $user );
+		DataLayer::record_authentication( $user, $method, $remember );
 		return true;
+	}
+
+	/** Authenticate a verified existing user directly without a second REST round-trip. */
+	public function complete_verified_login( int $user_id, string $identifier_type, bool $remember = false ) {
+		$user = get_user_by( 'id', $user_id );
+		if ( ! $user instanceof \WP_User ) {
+			return self::invalid_token();
+		}
+		$resolution = IdentityResolution::existing( $user, $identifier_type );
+		if ( ! $resolution->is_existing() ) {
+			return self::invalid_token();
+		}
+		$login = $this->login( $resolution->user(), $remember, 'otp' );
+		if ( is_wp_error( $login ) ) {
+			return $login;
+		}
+		return $resolution->user();
 	}
 
 	public function consume_otp_login( $token, bool $remember = false ) {

@@ -4,6 +4,7 @@ namespace Peyvast\Auth\Infrastructure\Providers\SMS;
 use Peyvast\Auth\Domain\Phone\PhoneNumber;
 use Peyvast\Auth\Core\Config\Settings;
 use Peyvast\Auth\Infrastructure\Providers\ProviderInterface;
+use Peyvast\Auth\Infrastructure\Providers\ProviderManager;
 use Peyvast\Auth\Infrastructure\Providers\ProviderResult;
 
 defined( 'ABSPATH' ) || exit;
@@ -35,10 +36,9 @@ final class IpPanel implements ProviderInterface {
 		$safe_headers['Authorization'] = '[redacted]';
 		$safe_payload    = $payload;
 		$safe_payload['params'] = array( (string) ( $c['parameter_name'] ?: 'code' ) => '[redacted]' );
-		$response        = wp_remote_post(
+		$response        = ProviderManager::http_post(
 			$request_url,
 			array(
-				'timeout' => (int) Settings::get( 'providers.sms.timeout', 10 ),
 				'headers' => $request_headers,
 				'body'    => wp_json_encode( $payload ),
 			)

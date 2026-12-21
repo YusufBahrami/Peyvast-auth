@@ -73,9 +73,12 @@ final class RestRouter {
 			'verify-otp' => array(
 				'callback' => array( AuthController::class, 'verify_otp' ),
 				'args'     => array(
-					'nonce'        => $nonce,
-					'challenge_id' => array( 'type' => 'string', 'required' => true, 'sanitize_callback' => 'sanitize_text_field' ),
-					'code'         => array( 'type' => 'string', 'required' => true, 'sanitize_callback' => 'sanitize_text_field' ),
+					'nonce'          => $nonce,
+					'challenge_id'   => array( 'type' => 'string', 'required' => true, 'sanitize_callback' => 'sanitize_text_field' ),
+					'code'           => array( 'type' => 'string', 'required' => true, 'sanitize_callback' => 'sanitize_text_field' ),
+					'complete_login' => array( 'type' => 'boolean' ),
+					'remember'       => array( 'type' => 'boolean' ),
+					'return_to'      => self::text(),
 				),
 			),
 			'otp-login' => array(
@@ -97,6 +100,7 @@ final class RestRouter {
 					'last_name'          => self::text(),
 					'email'              => array( 'type' => 'string', 'sanitize_callback' => 'sanitize_email' ),
 					'password'           => self::secret(),
+					'remember'           => array( 'type' => 'boolean' ),
 					'return_to'          => self::text(),
 				),
 			),
@@ -196,6 +200,7 @@ final class RestRouter {
 							'integrations'   => array( 'type' => 'object' ),
 							'redirect'       => array( 'type' => 'object' ),
 							'google'         => array( 'type' => 'object' ),
+							'datalayer'      => array( 'type' => 'object' ),
 						),
 					),
 				),
@@ -210,6 +215,26 @@ final class RestRouter {
 			),
 			'migration-status'    => array(
 				'callback' => array( AdminSettingsController::class, 'migration_status' ),
+				'args'     => array( 'nonce' => $nonce ),
+			),
+			'migration-pause'     => array(
+				'callback' => array( AdminSettingsController::class, 'migration_pause' ),
+				'args'     => array(
+					'nonce'            => $nonce,
+					'duration_seconds' => array(
+						'type'    => 'integer',
+						'default' => 0,
+						'minimum' => 0,
+						'maximum' => 2592000,
+					),
+				),
+			),
+			'migration-resume'    => array(
+				'callback' => array( AdminSettingsController::class, 'migration_resume' ),
+				'args'     => array( 'nonce' => $nonce ),
+			),
+			'migration-cancel'    => array(
+				'callback' => array( AdminSettingsController::class, 'migration_cancel' ),
 				'args'     => array( 'nonce' => $nonce ),
 			),
 			'migration-notice'    => array(

@@ -27,13 +27,14 @@ final class RestResponse {
 
 	/** Serialize a success payload against an explicit per-context safe schema. */
 	public static function success( array $payload = array(), string $context = 'public' ): \WP_REST_Response {
-		return new \WP_REST_Response(
+		$response = new \WP_REST_Response(
 			array(
 				'success' => true,
 				'data'    => self::sanitize_success( $payload, $context ),
 			),
 			200
 		);
+		return self::no_cache( $response );
 	}
 
 	/** Safe top-level fields for public authentication responses. */
@@ -50,7 +51,9 @@ final class RestResponse {
 		'user_exists',
 		'next_stage',
 		'purpose',
+		'logged_in',
 		'redirect',
+		'datalayer',
 		// security-status endpoint (Guard::status_details):
 		'blocked',
 		'client_block',
@@ -103,7 +106,7 @@ final class RestResponse {
 	}
 
 	public static function error( string $code, string $message, int $status = 400, array $extra = array() ): \WP_REST_Response {
-		return new \WP_REST_Response(
+		$response = new \WP_REST_Response(
 			array(
 				'success' => false,
 				'data'    => array_merge(
@@ -116,6 +119,15 @@ final class RestResponse {
 			),
 			$status
 		);
+		return self::no_cache( $response );
+	}
+
+	private static function no_cache( \WP_REST_Response $response ): \WP_REST_Response {
+		\Peyvast\Auth\Infrastructure\WordPress\Redirects::mark_nocache( 'Peyvast Auth REST' );
+		foreach ( \Peyvast\Auth\Infrastructure\WordPress\Redirects::nocache_header_map() as $name => $value ) {
+			$response->header( $name, $value );
+		}
+		return $response;
 	}
 	public static function require_nonce( \WP_REST_Request $request, string $action ): ?\WP_REST_Response {
 		if ( 'peyvast_auth' === $action && ! self::same_origin( $request ) ) {

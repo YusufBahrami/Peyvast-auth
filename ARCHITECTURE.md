@@ -1,6 +1,6 @@
 # Peyvast Auth Architecture
 
-> **Document status:** Peyvast Auth 1.0.2
+> **Document status:** Peyvast Auth 1.1.0 (2026-12-21)
 
 ## Scope
 
@@ -8,17 +8,17 @@ Peyvast Auth is a WordPress plugin organized around domain rules, application us
 
 ## Bootstrap and lifecycle
 
-The bootstrap defines version `1.0.2`, the text domain `peyvast-auth`, filesystem/URL constants, the settings option name, and five canonical table constants (including the OTP delivery queue). It loads the bundled Action Scheduler bootstrap from `lib/action-scheduler` at plugin load time — registering the bundled version and letting Action Scheduler itself select the newest registered runtime version, so the plugin coexists with WooCommerce or any other plugin that bundles Action Scheduler. It registers a PSR-4-like local autoloader mapping `Peyvast\Auth\X\Y` to `src/X/Y.php`, activation/deactivation callbacks, and the `plugins_loaded` boot callback.
+The bootstrap defines version `1.1.0`, the text domain `peyvast-auth`, filesystem/URL constants, the settings option name, and five canonical table constants (including the OTP delivery queue). It loads the bundled Action Scheduler bootstrap from `lib/action-scheduler` at plugin load time — registering the bundled version and letting Action Scheduler itself select the newest registered runtime version, so the plugin coexists with WooCommerce or any other plugin that bundles Action Scheduler. It registers a PSR-4-like local autoloader mapping `Peyvast\Auth\X\Y` to `src/X/Y.php`, activation/deactivation callbacks, and the `plugins_loaded` boot callback.
 
 `Core\Plugin::boot()` runs once. It registers the runtime database-engine notice, starts the guest session and phone identity index, wires the scheduler layer and recurring actions, registers privacy hooks, settings, migration services, admin UI, REST routes, frontend assets, WooCommerce, Bricks, Blocks, and redirect behavior.
 
 ## Scheduling layer
 
-`Infrastructure\Scheduling\Scheduler` is the single owner of every plugin background action. It defines stable namespaced hook names, a dedicated `peyvast-auth` group, unique scheduling helpers, recurring-action creation/recovery (the daily `action_scheduler_ensure_recurring_actions` hook is used unconditionally, kept scheduled through `ActionScheduler_RecurringActionScheduler`), deactivation cancellation. There is no runtime capability detection or version fallback: the plugin requires the bundled Action Scheduler 4.2.0 feature set. Handlers:
+`Infrastructure\Scheduling\Scheduler` is the single owner of every plugin background action. It defines stable namespaced hook names, a dedicated `peyvast-auth` group, unique scheduling helpers, recurring-action creation/recovery via Action Scheduler 4.2.0's `action_scheduler_ensure_recurring_actions` daily watchdog and throttled admin/cron checks (`Scheduler::maybe_ensure_maintenance()`, keeping frontend/REST requests free of scheduler queries), explicit queue priorities (`10` maintenance, `15` batch/index rebuild, `20` lazy migration), deactivation cancellation, and plugin-scoped Action Scheduler / transient maintenance cleanup (`Scheduler::purge_maintenance_data()`). There is no runtime capability detection or version fallback: the plugin requires the bundled Action Scheduler 4.2.0 feature set. Handlers:
 
-- `Scheduler::HOOK_PURGE_OTP_CHALLENGES` (recurring, 15 min) — expired OTP challenge cleanup.
-- `Scheduler::HOOK_PURGE_LOGS` (recurring, daily) — log retention cleanup.
-- `Scheduler::HOOK_PURGE_SECURITY_STATE` (recurring, daily) — stale security-state cleanup.
+- `Scheduler::HOOK_PURGE_OTP_CHALLENGES` (recurring, 15 min) — expired OTP challenge (1-hour cutoff preserving active cooldowns) and orphaned staging cleanup.
+- `Scheduler::HOOK_PURGE_LOGS` (recurring, daily) — log retention cleanup, 7/30-day `peyvast-auth` Action Scheduler history cleanup, and bounded expired plugin transient cleanup.
+- `Scheduler::HOOK_PURGE_SECURITY_STATE` (recurring, 6 hours) — high-throughput stale security-state cleanup (`500 x 40` per pass, 2-day idle retention respecting `decay_seconds`).
 - `Scheduler::HOOK_SCHEMA_WATCHDOG` (recurring, daily) — idempotent `dbDelta` maintenance.
 - `Scheduler::HOOK_PHONE_MIGRATION_BATCH` (chained single actions) — phone migration batches.
 - `Scheduler::HOOK_PHONE_INDEX_REBUILD` (chained single actions) — identity-index rebuild batches.
@@ -32,7 +32,7 @@ Every job is idempotent and bounded; retries use unique action arguments with ex
 
 ### Core
 
-- `Core\Plugin`: composition root and lifecycle registration.
+- `Core\Plugin`: composition root, lifecycle registration, and `auth_cookie_expiration` filtering for remembered sessions (`authentication.stay_signed_in.duration_days`).
 - `Core\Config\Settings`: defaults, merging, sanitization, provider credentials, validated page/host-safe redirect settings, phone-source configuration, and settings cache.
 
 ### Domain
@@ -50,7 +50,7 @@ Every job is idempotent and bounded; retries use unique action arguments with ex
 - `Application\OTP\OtpService`: parse identifiers, resolve accounts, apply capabilities/security, create challenges, deliver the code synchronously through the provider layer, verify codes, and issue verification tokens. Unknown email logins and unknown reset identifiers receive success-shaped neutral responses (no storage, no delivery) to prevent account enumeration.
 - `Application\Password\PasswordService`: password login and verified password reset. Login runs `wp_authenticate_user` plus the full core `authenticate` chain seeded with the verified user; reset holds the token in a recoverable processing state until the password is persisted, verified, and sessions revoked.
 - `Application\Registration\RegistrationService`: locked account creation, metadata/index persistence, session creation, and compensating cleanup. The verified token stays in the processing state until every coupled write succeeds, and is released on every pre-finalization failure path.
-- `Application\Authentication\AuthenticationSessionService`: WordPress session creation, OTP token consumption, redirect selection, and optional lazy phone migration.
+- `Application\Authentication\AuthenticationSessionService`: WordPress session creation (enforcing `authentication.stay_signed_in.mode` and firing `wp_login` and `peyvast_auth_user_logged_in`), OTP token consumption, redirect selection, and optional lazy phone migration.
 - `Application\Authentication\GoogleAuthenticationService`: Google JWT and JWKS verification.
 - `Application\Migration`: configured user-meta phone migration, chained batch scheduling, status, named-lock serialization for migration state, and identity-index rebuild coordination.
 - `Infrastructure\Scheduling\Scheduler`: centralized Action Scheduler ownership, recurring-job lifecycle, and unique scheduling.
@@ -73,28 +73,28 @@ The adapter passes `Content-Type: text/html; charset=UTF-8` directly to `wp_mail
 - `Infrastructure\Persistence\DatabaseLock`: MySQL named locks derived from a site secret, with an in-process serialization fallback when the native `GET_LOCK()` function is unavailable (for example under Studio's SQLite layer).
 - `Infrastructure\Logging\Logger`: structured redacted logs, request IDs, and retention purge.
 - `Infrastructure\Providers`: SMS/email adapters and normalized provider results.
-- `Infrastructure\WordPress`: installer, guest cookie/nonce namespace, privacy handlers, redirects, and migration notices.
+- `Infrastructure\WordPress`: installer, guest cookie/nonce namespace, privacy handlers, redirects, multi-layer cache exclusion and purge helpers (`Redirects::mark_nocache()`, `Redirects::nocache_header_map()`, `Redirects::prevent_caching()`, `Redirects::nocache_auth_pages()`, `Redirects::reject_cache_uris()`, `Redirects::strip_refresh_query_arg_script()`), native WordPress menu `Logout` link integration (`LogoutMenu`), optional GTM `DataLayer` tracking (`user_id` cookie/`localStorage` persistence and `login`/`sign_up` `window.dataLayer` events either immediately on the auth response or via one-time `wp_head` staging after redirect), and migration notices.
 
 ### Presentation
 
-- `Presentation\Rest`: route registration, nonce/origin verification, permission checks, response filtering, and controllers.
-- `Presentation\Frontend`: asset enqueueing and server-prepared configuration.
+- `Presentation\Rest`: route registration, nonce/origin verification, permission checks, `RestResponse` serialization enforcing `Redirects::mark_nocache()` and `Redirects::nocache_header_map()` on both success and error responses (without clearing site-wide or browser asset caches on login), and controllers (with `AdminSettingsController::clear_cache()` purging phone-meta caches and the configured login page on settings save).
+- `Presentation\Frontend`: asset enqueueing, server-prepared configuration, shared neutral remember-checkbox markup (`AuthState::render_remember_field()`), marking public auth renders non-cacheable via `Redirects::prevent_caching()`, and stripping transient `peyvast_auth_refresh` query parameters from return context.
 - `Presentation\Admin`: settings, logs, migration controls, and user profile fields.
 - `Presentation\Privacy`: safe phone/email display masking.
 
 ### Integrations
 
-WooCommerce integration is optional and guarded by function/class availability. Bricks integration registers elements/tags only when Bricks is available; element text controls resolve Bricks dynamic data before shared authentication state is prepared. Blocks integration registers the `blocks/auth` and `blocks/back-button` metadata and server renderers with WordPress block APIs, and its editor script declares the WordPress data dependency it uses.
+WooCommerce integration is optional and guarded by function/class availability. Bricks integration registers elements and dynamic tags only when enabled; element text controls resolve Bricks dynamic data before shared authentication state is prepared, and the authentication element includes a **Stay signed in** control group for checkbox copy and styling. The `{peyvast_auth_current_url}` tag returns WordPress's current request URL, including the UTF-8 path and query string, while stripping any transient `peyvast_auth_refresh` cache-buster. Browser-only URL fragments are unavailable to this server-side tag. The `{peyvast_auth_logout_url}` tag delegates to `Plugin::logout_url()` (with optional `:redirect` or `:current` argument) to emit a WordPress-nonced logout URL for logged-in users and an empty string for guests. Blocks integration registers the `blocks/auth` and `blocks/back-button` metadata and server renderers with WordPress block APIs, exposes a **Stay Signed In** inspector panel mapping `--peyvast-auth-stay-signed-in-*` CSS variables, and its editor script declares the WordPress data dependency it uses.
 
 ## End-to-end flows
 
 ### OTP send
 
-The REST controller verifies the `peyvast_auth` nonce and origin, validates purpose and configured identifier capabilities, and calls `OtpService`. The service canonicalizes the identifier, evaluates the relevant security scope, resolves the account, checks registration/reset policy, acquires a deterministic database lock, reuses a valid challenge during cooldown when appropriate, creates a new challenge, and encrypts the code and destinations into the delivery staging row. It then delivers the code inside the same request through `OtpDeliveryHandler::deliver_now()`: the challenge is re-validated under its lifecycle lock, every configured channel is mandatory, and the call returns an explicit aggregate result. On success the staging row is deleted, the challenge stays valid, and the response reports `delivery_status: delivered`; on failure the challenge is invalidated and the staging row is discarded only once that invalidation is confirmed from the database (a bounded retry follows if the per-challenge lifecycle lock is contended, and the payload is retained when confirmation fails so a usable challenge is never left without delivery evidence), and the request returns `delivery_failed` — so a code the user was told failed can never arrive later and no background job is enqueued. Failure to persist the encrypted staging row is a fail-fast `storage_failed`/`reset_unavailable` error before any provider call. Failed challenges are invalidated, and only safe challenge/information fields are returned. Unknown email logins and unknown reset identifiers get a fabricated success response with the same shape, status, cooldown, and expiry as a real challenge, so probing cannot distinguish existing from non-existing accounts.
+The REST controller verifies the `peyvast_auth` nonce and origin, validates purpose and configured identifier capabilities, and calls `OtpService`. The service canonicalizes the identifier, evaluates the relevant security scope, resolves the account, checks registration/reset policy, acquires a deterministic database lock, reuses a valid challenge during cooldown when appropriate, creates a new challenge, and encrypts the code and destinations into the delivery staging row. It then delivers the code inside the same request through `OtpDeliveryHandler::deliver_now()`: the challenge is re-validated under its lifecycle lock, primary delivery runs synchronously (`sms` for phone inputs, `email` for email inputs, or `sms` with synchronous `email` fallback for dual-channel `user_login`), and when primary SMS succeeds while a secondary email copy is configured, the email copy is offloaded asynchronously to Action Scheduler (`Scheduler::HOOK_DELIVER_EMAIL_COPY` → `OtpDeliveryHandler::deliver_secondary_email()`) using the encrypted `OtpDeliveryStore` row and the originating `request_id` so SMTP latency never blocks the response while both SMS and email logs share the same timeline. On success the staging row is deleted (or reduced to `email` until the async secondary job completes), the challenge stays valid, and the response reports `delivery_status: delivered`; on primary failure the challenge is invalidated and the staging row is discarded only once that invalidation is confirmed from the database (a bounded retry follows if the per-challenge lifecycle lock is contended, and the payload is retained when confirmation fails so a usable challenge is never left without delivery evidence), and the request returns `delivery_failed` — so a code the user was told failed can never arrive later and no primary delivery job is queued. Failure to persist the encrypted staging row is a fail-fast `storage_failed`/`reset_unavailable` error before any provider call. Failed challenges are invalidated, and only safe challenge/information fields are returned. Unknown email logins and unknown reset identifiers get a fabricated success response with the same shape, status, cooldown, and expiry as a real challenge, so probing cannot distinguish existing from non-existing accounts.
 
 ### OTP verification and consumption
 
-Verification checks the challenge and guest-session binding, evaluates verification limits, compares the HMAC OTP digest with bounded attempts, and stores a hashed verification token. Login/registration/reset services verify token purpose, identifier, user binding, and processing state before atomically consuming it. Tokens cannot be reused after finalization.
+Verification checks the challenge and guest-session binding, evaluates verification limits, compares the HMAC OTP digest with bounded attempts, and either stores a hashed verification token (for registration, password reset, or explicit two-step clients) or — when `complete_login` is requested on an existing-account `otp_login` challenge — atomically marks the challenge consumed inside `OtpChallengeStore::verify_code()` and finishes signing the user in within the same request. Login/registration/reset services verify token purpose, identifier, user binding, and processing state before atomically consuming one-time tokens. Tokens cannot be reused after finalization.
 
 ### Account creation
 
@@ -123,6 +123,7 @@ Settings, cache keys, scheduled hooks, cookies, DOM identifiers, and plugin meta
 ## Installation and uninstall
 
 Activation creates/updates the five InnoDB tables with `dbDelta`, verifies required columns/indexes, installs defaults, creates the identifier HMAC key, and persists the background index state; Action Scheduler jobs are enqueued after scheduler initialization. A recurring schema watchdog re-runs the same table creation and schema verification and records schema health. Deactivation cancels only Peyvast Auth-owned Action Scheduler actions and preserves data. Uninstall removes data only when enabled in settings, including options (such as migration cancellation state), transients, scheduled actions, tables, phone metadata, related OTP rows, delivery rows, identity rows, and user logs. Production deployments should use MySQL or MariaDB; Studio's SQLite layer is intended for local development compatibility.
+
 ## 1.0.1 Production Runtime / Performance Notes
 
 - Peyvast Auth 1.0.1 is a single-site plugin. WordPress Multisite is explicitly unsupported and activation is rejected on Multisite.

@@ -23,6 +23,7 @@ final class SecurityStateStore {
 
 	private static bool $generation_loaded = false;
 	private static int $generation         = 1;
+	private static bool $last_retryable    = false;
 
 	private static function table(): string {
 		return PEYVAST_AUTH_SECURITY_TABLE;
@@ -34,8 +35,27 @@ final class SecurityStateStore {
 		return sha1( hash_hmac( 'sha256', $scope . '|' . $dim . '|' . $value, $secret ) );
 	}
 
-	/** Evaluate one guarded request in a single short transaction. */
+	/** Evaluate one guarded request in a single short transaction (retrying once on transient InnoDB deadlock). */
 	public static function evaluate( string $scope, array $buckets ): array {
+		self::$last_retryable = false;
+		$result               = self::evaluate_once( $scope, $buckets );
+		if ( ( $result['code'] ?? '' ) === 'storage_unavailable' && self::$last_retryable ) {
+			self::$last_retryable = false;
+			usleep( 15000 );
+			return self::evaluate_once( $scope, $buckets );
+		}
+		return $result;
+	}
+
+	private static function is_transient_lock_error( string $error ): bool {
+		return $error !== '' && (
+			stripos( $error, 'deadlock' ) !== false
+			|| stripos( $error, '1213' ) !== false
+			|| stripos( $error, '1205' ) !== false
+		);
+	}
+
+	private static function evaluate_once( string $scope, array $buckets ): array {
 		global $wpdb;
 		if ( ! self::begin_transaction() ) {
 			return self::denied_all( false, array(), 'storage_unavailable', 'begin_transaction', 'query' );
@@ -406,22 +426,30 @@ final class SecurityStateStore {
 		return $gen;
 	}
 
-	/** Bounded batched purge of stale rows; keeps the generation row. */
+	/** Bounded batched purge of expired blocks and stale rows; keeps the generation row. */
 	public static function purge(): void {
 		global $wpdb;
-		$cutoff = time() - DAY_IN_SECONDS * 7;
-		$table  = self::table();
-		for ( $i = 0; $i < 20; $i++ ) {
-			$deleted = $wpdb->query(
-				$wpdb->prepare(
-					'DELETE FROM ' . $table . ' WHERE (blocked_until IS NOT NULL AND blocked_until < %d) OR (updated_at < %d AND bucket_key <> %s) LIMIT 200',
-					$cutoff,
-					$cutoff,
-					self::GEN_ROW
-				)
-			);
-			if ( ! $deleted || $deleted < 200 ) {
-				break;
+		$now                  = time();
+		$decay                = max( 1, (int) \Peyvast\Auth\Core\Config\Settings::get( 'security.progressive.decay_seconds', 3600 ) );
+		$expired_block_cutoff = $now - max( DAY_IN_SECONDS, $decay );
+		$idle_cutoff          = $now - max( 2 * DAY_IN_SECONDS, $decay + HOUR_IN_SECONDS );
+		$table                = self::table();
+		$queries              = array(
+			array(
+				'sql'  => 'DELETE FROM ' . $table . ' WHERE blocked_until IS NOT NULL AND blocked_until < %d AND updated_at < %d AND bucket_key <> %s LIMIT 500',
+				'args' => array( $expired_block_cutoff, $expired_block_cutoff, self::GEN_ROW ),
+			),
+			array(
+				'sql'  => 'DELETE FROM ' . $table . ' WHERE blocked_until IS NULL AND updated_at < %d AND bucket_key <> %s LIMIT 500',
+				'args' => array( $idle_cutoff, self::GEN_ROW ),
+			),
+		);
+		foreach ( $queries as $query ) {
+			for ( $i = 0; $i < 40; $i++ ) {
+				$deleted = $wpdb->query( $wpdb->prepare( $query['sql'], $query['args'] ) );
+				if ( ! $deleted || $deleted < 500 ) {
+					break;
+				}
 			}
 		}
 	}
@@ -448,6 +476,9 @@ final class SecurityStateStore {
 
 	private static function rollback_transaction(): bool {
 		global $wpdb;
+		if ( self::is_transient_lock_error( (string) $wpdb->last_error ) ) {
+			self::$last_retryable = true;
+		}
 		$wpdb->last_error = '';
 		$result = $wpdb->query( 'ROLLBACK' ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
 		return false !== $result && $wpdb->last_error === '';

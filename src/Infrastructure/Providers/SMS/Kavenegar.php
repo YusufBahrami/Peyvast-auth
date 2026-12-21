@@ -4,6 +4,7 @@ namespace Peyvast\Auth\Infrastructure\Providers\SMS;
 use Peyvast\Auth\Domain\Phone\PhoneNumber;
 use Peyvast\Auth\Core\Config\Settings;
 use Peyvast\Auth\Infrastructure\Providers\ProviderInterface;
+use Peyvast\Auth\Infrastructure\Providers\ProviderManager;
 use Peyvast\Auth\Infrastructure\Providers\ProviderResult;
 
 defined( 'ABSPATH' ) || exit;
@@ -26,11 +27,10 @@ final class Kavenegar implements ProviderInterface {
 		);
 		$safe_body    = $request_body;
 		$safe_body['token'] = '[redacted]';
-		$response      = wp_remote_post(
+		$response      = ProviderManager::http_post(
 			$endpoint,
 			array(
-				'timeout' => (int) Settings::get( 'providers.sms.timeout', 10 ),
-				'body'    => $request_body,
+				'body' => $request_body,
 			)
 		);
 		if ( is_wp_error( $response ) ) {

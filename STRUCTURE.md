@@ -1,6 +1,6 @@
 # Repository Structure
 
-> **Document status:** Approved — Peyvast Auth 1.0.1 (2026-09-13).
+> **Document status:** Approved — Peyvast Auth 1.1.0 (2026-12-21).
 
 ## Runtime
 
@@ -13,17 +13,17 @@
 - `src/Infrastructure/Persistence`: custom-table stores (including the encrypted OTP delivery staging store), named database locks, and the identity index.
 - `src/Infrastructure/Scheduling`: centralized Action Scheduler ownership (hooks, recurring-job lifecycle, unique scheduling) and the OTP delivery handler (synchronous request delivery plus the queued path for transactions created before 1.0.1).
 - `src/Infrastructure/Providers`: WordPress HTML email plus supported SMS adapters; the email adapter preserves complete custom HTML documents and derives wrapper locale/direction from WordPress when a fragment needs a document shell.
-- `src/Infrastructure/WordPress`: installer, guest session, privacy, redirects, and migration notices.
+- `src/Infrastructure/WordPress`: installer, guest session, privacy, redirects, native WordPress menu logout link (`LogoutMenu`), authentication no-cache/refresh handling, Data Layer `user_id`/event tracking (`DataLayer`), and migration notices.
 - `src/Infrastructure/Logging`: redacted operational logging with stable error categories.
 - `src/Presentation/Rest`: public/admin REST routes with argument schemas, controllers, nonce/origin permission callbacks, and safe response DTOs.
-- `src/Presentation/Frontend`: frontend asset loading and localized authentication configuration.
-- `src/Presentation/Admin`: settings, logs, migration UI, provider configuration (including email), and user profile phone field.
+- `src/Presentation/Frontend`: frontend asset loading, localized authentication configuration, and shared neutral markup helpers (`AuthState::render_remember_field()`).
+- `src/Presentation/Admin`: settings (including Authentication stay-signed-in options), logs, migration UI, provider configuration (including email), and user profile phone field.
 - `src/Presentation/Privacy`: masked identifier presentation.
-- `src/Integrations`: Blocks, Bricks, and WooCommerce adapters.
+- `src/Integrations`: Blocks, Bricks, and WooCommerce adapters. Bricks provides `{peyvast_auth_current_url}` and `{peyvast_auth_logout_url}` dynamic tags, and both Bricks and Blocks expose **Stay signed in** text and styling controls.
 
 ## Frontend and editor assets
 
-- `assets/js/auth.js`: browser authentication state machine, API client, OTP input handling, timers, DOM-built notices (no raw `innerHTML` for messages), focus management, and security status.
+- `assets/js/auth.js`: browser authentication state machine, API client, OTP input handling, timers, synchronized `remember` state across identifier and password stages, DOM-built notices (no raw `innerHTML` for messages), focus management, cache-busted post-authentication redirects, `bfcache` reload handling, and security status.
 - `assets/js/admin.js`: settings tabs, save flow, provider testing, logs, and security controls.
 - `assets/js/admin-migration.js`: batch migration UI.
 - `assets/css/auth.css`: frontend authentication styling.

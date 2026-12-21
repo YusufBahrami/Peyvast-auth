@@ -447,6 +447,33 @@
         );
     }
 
+    function StaySignedInControls({ attributes, setAttributes }) {
+        return el(PanelBody, { title: t('Stay Signed In'), initialOpen: false },
+            el(Notice, { status: 'info', isDismissible: false }, t('Shown on the sign-in form only when Stay signed in behavior is set to "Let users choose" in Peyvast Authentication Settings.')),
+            el(TextControl, { label: t('Checkbox text'), value: attributes.stay_signed_in_text || '', onChange: value => setAttributes({ stay_signed_in_text: value }) }),
+            el(SelectControl, { label: t('Alignment'), value: attributes.stay_signed_in_align || '', options: [{ label: t('Default'), value: '' }, { label: t('Start'), value: 'flex-start' }, { label: t('Center'), value: 'center' }, { label: t('End'), value: 'flex-end' }], onChange: value => setAttributes({ stay_signed_in_align: value }) }),
+            el(UnitValueField, { label: t('Gap'), value: attributes.stay_signed_in_gap, onChange: value => setAttributes({ stay_signed_in_gap: value || '' }), min: 0, max: 64, step: 1 }),
+            el(BoxField, { label: t('Margin'), value: attributes.stay_signed_in_margin, onChange: value => setAttributes({ stay_signed_in_margin: value || {} }) }),
+            el(BoxField, { label: t('Padding'), value: attributes.stay_signed_in_padding, onChange: value => setAttributes({ stay_signed_in_padding: value || {} }) }),
+            el(ColorField, { label: t('Background'), value: attributes.stay_signed_in_background, onChange: value => setAttributes({ stay_signed_in_background: value || '' }) }),
+            el(BorderField, { label: t('Border'), value: attributes.stay_signed_in_border, onChange: value => setAttributes({ stay_signed_in_border: value || {} }) }),
+            el('h3', { className: 'peyvast-auth-editor-action-group__title' }, t('Label Typography')),
+            el(FontField, { label: t('Font size'), value: attributes.stay_signed_in_font_size, onChange: value => setAttributes({ stay_signed_in_font_size: value || '' }) }),
+            el(SelectControl, { label: t('Font weight'), value: attributes.stay_signed_in_font_weight || '', options: [{ label: t('Default'), value: '' }, { label: '400', value: '400' }, { label: '500', value: '500' }, { label: '600', value: '600' }, { label: '700', value: '700' }], onChange: value => setAttributes({ stay_signed_in_font_weight: value }) }),
+            el(UnitValueField, { label: t('Line height'), value: attributes.stay_signed_in_line_height, onChange: value => setAttributes({ stay_signed_in_line_height: value || '' }), min: 0, max: 10, step: 0.05 }),
+            el(UnitValueField, { label: t('Letter spacing'), value: attributes.stay_signed_in_letter_spacing, onChange: value => setAttributes({ stay_signed_in_letter_spacing: value || '' }), min: -10, max: 20, step: 0.1 }),
+            el(ColorField, { label: t('Text color'), value: attributes.stay_signed_in_text_color, onChange: value => setAttributes({ stay_signed_in_text_color: value || '' }) }),
+            el('h3', { className: 'peyvast-auth-editor-action-group__title' }, t('Checkbox Appearance')),
+            el(UnitValueField, { label: t('Checkbox size'), value: attributes.stay_signed_in_box_size, onChange: value => setAttributes({ stay_signed_in_box_size: value || '' }), min: 12, max: 48, step: 1 }),
+            el(ColorField, { label: t('Checkbox background'), value: attributes.stay_signed_in_box_background, onChange: value => setAttributes({ stay_signed_in_box_background: value || '' }) }),
+            el(BorderField, { label: t('Checkbox border'), value: attributes.stay_signed_in_box_border, onChange: value => setAttributes({ stay_signed_in_box_border: value || {} }) }),
+            el(ColorField, { label: t('Checked background'), value: attributes.stay_signed_in_checked_background, onChange: value => setAttributes({ stay_signed_in_checked_background: value || '' }) }),
+            el(ColorField, { label: t('Checked border color'), value: attributes.stay_signed_in_checked_border_color, onChange: value => setAttributes({ stay_signed_in_checked_border_color: value || '' }) }),
+            el(ColorField, { label: t('Checkmark color'), value: attributes.stay_signed_in_check_color, onChange: value => setAttributes({ stay_signed_in_check_color: value || '' }) }),
+            el(BoxShadowField, { label: t('Focus box shadow'), value: attributes.stay_signed_in_box_shadow, onChange: value => setAttributes({ stay_signed_in_box_shadow: value || '' }) })
+        );
+    }
+
     function AuthInspector({ attributes, setAttributes, previewStage, setPreviewStage }) {
         return el(InspectorControls, {},
             el(PanelBody, { title: t('Supported variables'), initialOpen: true },
@@ -461,6 +488,7 @@
             el(ContainerControls, { attributes, setAttributes }),
             el(InformationControls, { attributes, setAttributes }),
             el(FormControls, { attributes, setAttributes }),
+            el(StaySignedInControls, { attributes, setAttributes }),
             el(PrimaryActionsControls, { attributes, setAttributes }),
             el(SecondaryActionsControls, { attributes, setAttributes }),
             el(ResendControls, { attributes, setAttributes }),

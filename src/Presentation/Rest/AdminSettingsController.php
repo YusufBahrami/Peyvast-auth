@@ -46,8 +46,50 @@ final class AdminSettingsController {
 	public static function migration_status( \WP_REST_Request $request ) {
 		if ( $response = RestResponse::require_nonce( $request, 'peyvast_auth_settings' ) ) {
 			return $response;
-		} $job = PhoneMigrationService::get_status();
-		return RestResponse::success( array( 'migration_status' => PhoneMigrationService::status_summary( $job ) ), 'admin' ); }
+		}
+		$job = PhoneMigrationService::maybe_auto_resume();
+		return RestResponse::success( array( 'migration_status' => PhoneMigrationService::status_summary( $job ) ), 'admin' );
+	}
+	public static function migration_pause( \WP_REST_Request $request ) {
+		if ( $response = RestResponse::require_nonce( $request, 'peyvast_auth_settings' ) ) {
+			return $response;
+		}
+		$seconds = absint( $request->get_param( 'duration_seconds' ) );
+		$job     = PhoneMigrationService::pause( $seconds );
+		return RestResponse::success(
+			array(
+				'migration'        => $job,
+				'migration_status' => PhoneMigrationService::status_summary( $job ),
+			),
+			'admin'
+		);
+	}
+	public static function migration_resume( \WP_REST_Request $request ) {
+		if ( $response = RestResponse::require_nonce( $request, 'peyvast_auth_settings' ) ) {
+			return $response;
+		}
+		$job = PhoneMigrationService::resume();
+		return RestResponse::success(
+			array(
+				'migration'        => $job,
+				'migration_status' => PhoneMigrationService::status_summary( $job ),
+			),
+			'admin'
+		);
+	}
+	public static function migration_cancel( \WP_REST_Request $request ) {
+		if ( $response = RestResponse::require_nonce( $request, 'peyvast_auth_settings' ) ) {
+			return $response;
+		}
+		$job = PhoneMigrationService::cancel();
+		return RestResponse::success(
+			array(
+				'migration'        => $job,
+				'migration_status' => PhoneMigrationService::status_summary( $job ),
+			),
+			'admin'
+		);
+	}
 	public static function migration_notice( \WP_REST_Request $request ) {
 		if ( $response = RestResponse::require_nonce( $request, 'peyvast_auth_settings' ) ) {
 			return $response;
@@ -99,5 +141,14 @@ final class AdminSettingsController {
 	}
 	private static function clear_cache(): void {
 		delete_transient( 'peyvast_auth_phone_meta_keys' );
-		wp_cache_delete( 'peyvast_auth_phone_meta_keys', 'peyvast_auth' ); }
+		wp_cache_delete( 'peyvast_auth_phone_meta_keys', 'peyvast_auth' );
+		$login_page_id = absint( Settings::get( 'redirect.login_page_id', 0 ) );
+		if ( $login_page_id > 0 ) {
+			clean_post_cache( $login_page_id );
+			if ( function_exists( 'rocket_clean_post' ) ) {
+				rocket_clean_post( $login_page_id );
+			}
+			do_action( 'litespeed_purge_post', $login_page_id );
+		}
+	}
 }

@@ -676,6 +676,10 @@ msgstr "در صورت نیاز، سلکتور CSS یک نمونه احراز ه�
 msgid "User mobile number"
 msgstr "شماره همراه کاربر"
 
+#: src/Integrations/Bricks/Integration.php:103
+msgid "Current page URL"
+msgstr "نشانی اینترنتی صفحه فعلی"
+
 #: src/Integrations/Bricks/Integration.php:95
 msgid "User email"
 msgstr "ایمیل کاربر"

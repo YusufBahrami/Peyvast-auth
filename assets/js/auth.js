@@ -450,7 +450,21 @@
       webOtpGeneration: 0,
       deliveryPollId: null,
       deliveryPollGeneration: 0,
+      remember: cfg.stay_signed_in?.default_checked === true,
     };
+
+    const syncRememberCheckboxes = () => {
+      $$("[data-remember]", root).forEach((checkbox) => {
+        checkbox.checked = state.remember === true;
+      });
+    };
+    syncRememberCheckboxes();
+    root.addEventListener("change", (event) => {
+      const checkbox = event.target?.closest?.("[data-remember]");
+      if (!checkbox || !root.contains(checkbox)) return;
+      state.remember = !!checkbox.checked;
+      syncRememberCheckboxes();
+    });
 
     const historyRootId =
       root.id ||
@@ -968,7 +982,7 @@
       const target = steps.find((step) => step.dataset.step === stage);
       if (!target) return;
       target
-        .querySelectorAll('input:not([type="hidden"]), select, textarea')
+        .querySelectorAll('input:not([type="hidden"]):not([data-remember]), select, textarea')
         .forEach((input) => {
           input.value = "";
           input.checked = false;
@@ -1218,6 +1232,7 @@
         focused.blur();
       }
       syncStageVisibility(target);
+      syncRememberCheckboxes();
       if (stage !== "otp") abortWebOtp();
       if (options.focus !== false) {
         const focusStage = () => {
@@ -1361,9 +1376,55 @@
       input.focus();
     }
 
+    function freshDestinationUrl(url) {
+      try {
+        const target = new URL(url, window.location.href);
+        if (target.origin === window.location.origin) {
+          target.searchParams.set("peyvast_auth_refresh", String(Date.now()));
+        }
+        return target.toString();
+      } catch (error) {
+        return url;
+      }
+    }
+
+    function syncDataLayerStorage(payload) {
+      const dl = payload && typeof payload.datalayer === "object" ? payload.datalayer : null;
+      if (!dl) return;
+      try {
+        if (dl.clear_user_id) {
+          window.localStorage.removeItem("user_id");
+          return;
+        }
+        if (dl.user_id) {
+          if (dl.storage === "both" || dl.storage === "local_storage") {
+            window.localStorage.setItem("user_id", String(dl.user_id));
+          } else if (dl.storage === "cookie") {
+            window.localStorage.removeItem("user_id");
+          }
+        }
+        if (dl.event_timing === "immediate") {
+          if (dl.user_id) {
+            window.dataLayer = window.dataLayer || [];
+            window.dataLayer.push({ user_id: String(dl.user_id) });
+          }
+          if (dl.event && typeof dl.event === "object" && dl.event.event) {
+            window.dataLayer = window.dataLayer || [];
+            window.dataLayer.push({
+              event: String(dl.event.event),
+              method: String(dl.event.method || "otp"),
+            });
+          }
+        }
+      } catch (error) {}
+    }
+
     function showSuccessAndRedirect(message, url) {
       notice(message, "success", { duration: 20000 });
-      if (url) window.setTimeout(() => window.location.assign(url), 800);
+      if (url) {
+        const destination = freshDestinationUrl(url);
+        window.setTimeout(() => window.location.replace(destination), 150);
+      }
     }
 
     function showPasswordStageAfterReset() {
@@ -1639,26 +1700,41 @@
             challenge_id: state.challengeId,
             code,
             identifier: state.identifier,
+            complete_login: true,
+            remember: state.remember,
+            return_to: cfg.return_to || "",
           },
           root,
           cfg,
           i18n,
         );
+        clearDeliveryStatusPoll();
         state.verificationToken = data.verification_token || "";
         markOtpSuccess();
         if (data.purpose === "password_reset") {
           show("reset", { focus: true });
+        } else if (data.logged_in === true) {
+          clearTimer();
+          syncDataLayerStorage(data);
+          showSuccessAndRedirect(
+            i18n("login_success", "You have signed in successfully."),
+            data.redirect || window.location.href,
+          );
+          return;
         } else if (data.next_stage === "login" || data.user_exists === true) {
           const login = await request(
             "otp_login",
             {
               verification_token: state.verificationToken,
+              remember: state.remember,
               return_to: cfg.return_to || "",
             },
             root,
             cfg,
             i18n,
           );
+          clearTimer();
+          syncDataLayerStorage(login);
           showSuccessAndRedirect(
             i18n("login_success", "You have signed in successfully."),
             login.redirect || window.location.href,
@@ -1734,12 +1810,14 @@
           {
             identifier: value.value,
             password: password.value,
+            remember: state.remember,
             return_to: cfg.return_to || "",
           },
           root,
           cfg,
           i18n,
         );
+        syncDataLayerStorage(data);
         showSuccessAndRedirect(
           i18n("login_success", "You have signed in successfully."),
           data.redirect || window.location.href,
@@ -1842,12 +1920,14 @@
             last_name: lastName?.value || "",
             email: email?.value || "",
             password: password?.value || "",
+            remember: state.remember,
             return_to: cfg.return_to || "",
           },
           root,
           cfg,
           i18n,
         );
+        syncDataLayerStorage(data);
         showSuccessAndRedirect(
           i18n(
             "registration_success",
@@ -1937,11 +2017,12 @@
       try {
         const data = await request(
           "google_login",
-          { credential, google_nonce: cfg.google_nonce || "", return_to: cfg.return_to || "" },
+          { credential, google_nonce: cfg.google_nonce || "", remember: state.remember, return_to: cfg.return_to || "" },
           root,
           cfg,
           i18n,
         );
+        syncDataLayerStorage(data);
         showSuccessAndRedirect(
           i18n("login_success", "You have signed in successfully."),
           data.redirect || window.location.href,
@@ -2150,7 +2231,7 @@
       const active = target.closest("[data-step]");
       if (!active || active !== activeStep()) return;
       const fields = $$(
-        'input:not([type="hidden"]),select,textarea',
+        'input:not([type="hidden"]):not([type="checkbox"]),select,textarea',
         active,
       ).filter((field) => isInteractiveField(field, active));
       const index = fields.indexOf(target);
@@ -2375,8 +2456,19 @@
         );
     });
   };
+  let pageShowBound = false;
+  const bindPageShow = () => {
+    if (pageShowBound) return;
+    pageShowBound = true;
+    window.addEventListener("pageshow", (event) => {
+      if (event.persisted) {
+        window.location.reload();
+      }
+    });
+  };
   const init = () => {
     bindBackButtons();
+    bindPageShow();
     $$("[data-peyvast-auth]").forEach(boot);
   };
   if (document.readyState === "loading")

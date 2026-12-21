@@ -646,6 +646,10 @@ msgstr ""
 msgid "User mobile number"
 msgstr ""
 
+#: src/Integrations/Bricks/Integration.php:103
+msgid "Current page URL"
+msgstr ""
+
 #: src/Integrations/Bricks/Integration.php:95
 msgid "User email"
 msgstr ""

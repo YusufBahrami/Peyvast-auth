@@ -23,7 +23,7 @@ final class RegistrationService {
 		$this->challenges = $challenges ?: new OtpChallengeStore();
 	}
 
-	public function execute( array $data, $verified_phone, string $verification_token = '' ) {
+	public function execute( array $data, $verified_phone, string $verification_token = '', bool $remember = false ) {
 		if ( ! Settings::get( 'registration.enabled', true ) ) {
 			return new \WP_Error( 'registration_disabled', __( 'User registration is currently disabled.', 'peyvast-auth' ) );
 		}
@@ -53,7 +53,7 @@ final class RegistrationService {
 				if ( ! $this->challenges->finish_verified_token_processing( (int) $row->id ) ) {
 					return new \WP_Error( 'storage_failed', __( 'A server error occurred. Please try again in a few minutes.', 'peyvast-auth' ) );
 				}
-				$login = $this->session->login( $resolution->user(), false, 'registration' );
+				$login = $this->session->login( $resolution->user(), $remember, 'otp' );
 				if ( is_wp_error( $login ) ) return $login;
 				return array( 'authenticated_user_id' => (int) $resolution->user()->ID );
 			}
@@ -113,7 +113,7 @@ final class RegistrationService {
 				if ( ! $this->challenges->finish_verified_token_processing( (int) $row->id ) ) {
 					return new \WP_Error( 'storage_failed', __( 'A server error occurred. Please try again in a few minutes.', 'peyvast-auth' ) );
 				}
-				$login = $this->session->login( $final->user(), false, 'registration' );
+				$login = $this->session->login( $final->user(), $remember, 'otp' );
 				if ( is_wp_error( $login ) ) return $login;
 				return array( 'authenticated_user_id' => (int) $final->user()->ID );
 			}
@@ -160,7 +160,7 @@ final class RegistrationService {
 				if ( ! $this->challenges->finish_verified_token_processing( (int) $row->id ) ) {
 					return new \WP_Error( 'storage_failed', __( 'A server error occurred. Please try again in a few minutes.', 'peyvast-auth' ) );
 				}
-				$login = $this->session->login( $final->user(), false, 'registration' );
+				$login = $this->session->login( $final->user(), $remember, 'otp' );
 				if ( is_wp_error( $login ) ) return $login;
 				return array( 'authenticated_user_id' => (int) $final->user()->ID );
 			}
@@ -212,7 +212,7 @@ final class RegistrationService {
 				$this->rollback_created_user( (int) $user_id, $claimed_token_id );
 				return new \WP_Error( 'registration_failed', __( 'The account could not be created. Please try again shortly.', 'peyvast-auth' ) );
 			}
-			$login = $this->session->login( $user, false, 'registration' );
+			$login = $this->session->login( $user, $remember, 'registration' );
 			if ( is_wp_error( $login ) ) {
 				// A policy veto after creation rolls back the committed account.
 				$this->rollback_created_user( (int) $user_id, $claimed_token_id );

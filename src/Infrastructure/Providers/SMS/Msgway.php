@@ -4,6 +4,7 @@ namespace Peyvast\Auth\Infrastructure\Providers\SMS;
 use Peyvast\Auth\Domain\Phone\PhoneNumber;
 use Peyvast\Auth\Core\Config\Settings;
 use Peyvast\Auth\Infrastructure\Providers\ProviderInterface;
+use Peyvast\Auth\Infrastructure\Providers\ProviderManager;
 use Peyvast\Auth\Infrastructure\Providers\ProviderResult;
 
 defined( 'ABSPATH' ) || exit;
@@ -31,10 +32,9 @@ final class Msgway implements ProviderInterface {
 		);
 		$safe_headers    = $request_headers;
 		$safe_headers['apiKey'] = '[redacted]';
-		$r               = wp_remote_post(
+		$r               = ProviderManager::http_post(
 			$request_url,
 			array(
-				'timeout' => (int) Settings::get( 'providers.sms.timeout', 10 ),
 				'headers' => $request_headers,
 				'body'    => wp_json_encode( $body ),
 			)

@@ -59,38 +59,68 @@ final class OtpDeliveryHandler {
 			return self::result( false, self::REASON_LOCK_UNAVAILABLE );
 		}
 		try {
-			$context = self::load_context( $challenge_id, new OtpChallengeStore() );
+			$store   = new OtpChallengeStore();
+			$context = self::load_context( $challenge_id, $store );
 			if ( is_string( $context ) ) {
 				return self::result( false, $context );
 			}
 			if ( ! is_array( $context ) ) {
 				return self::result( false, self::REASON_PAYLOAD_MISSING );
 			}
-			$channels = $context['channels'];
-			$outcome  = self::send_channels(
-				$context['payload'],
-				$channels,
-				array(
-					'purpose' => (string) $context['challenge']->purpose,
-					'user_id' => (int) $context['challenge']->user_id,
-					'async'   => false,
-				)
-			);
+			$channels        = $context['channels'];
+			$identifier_type = (string) ( $context['challenge']->identifier_type ?? '' );
+			$secondary_email = '';
+			$sync_channels   = $channels;
 
-			if ( ! $outcome['failed'] ) {
-				OtpDeliveryStore::delete( $challenge_id );
+			// Phone OTP treats the optional email copy as non-blocking secondary delivery so SMTP latency never blocks SMS UX.
+			if ( in_array( 'sms', $channels, true ) && in_array( 'email', $channels, true ) ) {
+				$secondary_email = (string) ( $context['payload']['channels']['email'] ?? '' );
+				$sync_channels   = array_values( array_diff( $channels, array( 'email' ) ) );
+			}
+
+			$send_context = array(
+				'purpose' => (string) $context['challenge']->purpose,
+				'user_id' => (int) $context['challenge']->user_id,
+				'async'   => false,
+			);
+			$outcome      = self::send_channels( $context['payload'], $sync_channels, $send_context );
+
+			// If username login failed SMS while email fallback was configured, attempt email synchronously before failing.
+			if ( ! self::delivery_satisfied( $identifier_type, $outcome['delivered'] ) && $identifier_type === 'user_login' && $secondary_email !== '' ) {
+				$fallback_outcome = self::send_channels( $context['payload'], array( 'email' ), $send_context );
+				$outcome['delivered'] = array_values( array_unique( array_merge( $outcome['delivered'], $fallback_outcome['delivered'] ) ) );
+				$outcome['failed']    = array_values( array_unique( array_merge( $outcome['failed'], $fallback_outcome['failed'] ) ) );
+				$secondary_email      = '';
+			}
+
+			if ( self::delivery_satisfied( $identifier_type, $outcome['delivered'] ) ) {
+				$secondary_queued = false;
+				if ( $secondary_email !== '' && self::queue_secondary_email( $challenge_id, $context['payload']['otp'], $secondary_email ) ) {
+					$secondary_queued = true;
+				} else {
+					OtpDeliveryStore::delete( $challenge_id );
+				}
+				if ( $secondary_queued || $outcome['failed'] || count( $outcome['delivered'] ) < count( $channels ) ) {
+					$store->update_channels( $challenge_id, $outcome['delivered'] );
+				}
 				Logger::notice(
 					'provider',
 					'otp_delivery_completed',
-					'OTP delivery completed during the request.',
+					$secondary_queued
+						? 'Primary OTP delivery completed during the request; secondary email copy queued asynchronously.'
+						: ( $outcome['failed']
+							? 'Primary OTP delivery completed during the request; secondary channel delivery failed.'
+							: 'OTP delivery completed during the request.' ),
 					array(
-						'channels'     => $channels,
-						'challenge_id' => substr( $challenge_id, 0, 8 ),
-						'sync'         => true,
+						'channels'         => $outcome['delivered'],
+						'secondary_queued' => $secondary_queued,
+						'secondary_failed' => $outcome['failed'],
+						'challenge_id'     => substr( $challenge_id, 0, 8 ),
+						'sync'             => true,
 					),
 					(int) $context['challenge']->user_id
 				);
-				return self::result( true, self::REASON_DELIVERED, $channels, array() );
+				return self::result( true, self::REASON_DELIVERED, $outcome['delivered'], $outcome['failed'] );
 			}
 
 			// No background retry: a code reported as failed must never arrive later.
@@ -303,6 +333,99 @@ final class OtpDeliveryHandler {
 			'delivered' => $delivered,
 			'failed'    => $failed,
 		);
+	}
+
+	/**
+	 * Async secondary email copy delivery (never blocks or invalidates the primary SMS challenge).
+	 *
+	 * Reads the OTP from encrypted staging so plaintext codes never enter Action Scheduler arguments,
+	 * and shares the originating request_id so SMS and email provider logs stay on the same timeline.
+	 */
+	public static function deliver_secondary_email( string $challenge_id = '', string $request_id = '' ): void {
+		if ( $challenge_id === '' ) {
+			return;
+		}
+		$lock = DatabaseLock::acquire( self::lock_key( $challenge_id ), 5 );
+		if ( ! $lock ) {
+			return;
+		}
+		try {
+			$context = self::load_context( $challenge_id, new OtpChallengeStore() );
+			if ( null === $context || is_string( $context ) ) {
+				OtpDeliveryStore::delete( $challenge_id );
+				return;
+			}
+			$email = (string) ( $context['payload']['channels']['email'] ?? '' );
+			$otp   = (string) ( $context['payload']['otp'] ?? '' );
+			OtpDeliveryStore::delete( $challenge_id );
+			if ( $email === '' || $otp === '' ) {
+				return;
+			}
+			$result = ProviderManager::send_email(
+				$email,
+				$otp,
+				array(
+					'purpose'    => (string) $context['challenge']->purpose,
+					'user_id'    => (int) $context['challenge']->user_id,
+					'request_id' => sanitize_text_field( $request_id ),
+					'async'      => true,
+					'secondary'  => true,
+				)
+			);
+			if ( $result->success ) {
+				Logger::notice(
+					'provider',
+					'otp_secondary_email_completed',
+					'Secondary OTP email copy delivered asynchronously.',
+					array(
+						'challenge_id' => substr( $challenge_id, 0, 8 ),
+					),
+					(int) $context['challenge']->user_id,
+					'WordPress',
+					sanitize_text_field( $request_id )
+				);
+			}
+		} finally {
+			$lock->release();
+		}
+	}
+
+	private static function queue_secondary_email( string $challenge_id, string $otp, string $email ): bool {
+		if ( $challenge_id === '' || $otp === '' || $email === '' ) {
+			return false;
+		}
+		if ( ! OtpDeliveryStore::rewrite( $challenge_id, $otp, array( 'email' => $email ) ) ) {
+			return false;
+		}
+		if ( Scheduler::schedule_async( Scheduler::HOOK_DELIVER_EMAIL_COPY, array( $challenge_id, Logger::request_id() ), true, 12 ) <= 0 ) {
+			Logger::warning(
+				'provider',
+				'otp_secondary_email_schedule_failed',
+				'Secondary OTP email copy could not be queued asynchronously; primary SMS remains valid.',
+				array( 'challenge_id' => substr( $challenge_id, 0, 8 ) )
+			);
+			return false;
+		}
+		return true;
+	}
+
+	/**
+	 * Determine whether the primary delivery requirement was satisfied.
+	 *
+	 * Phone identifiers require SMS (email copy is secondary and best-effort);
+	 * email identifiers require email; username logins require at least one channel.
+	 */
+	private static function delivery_satisfied( string $identifier_type, array $delivered ): bool {
+		if ( empty( $delivered ) ) {
+			return false;
+		}
+		if ( $identifier_type === 'phone' ) {
+			return in_array( 'sms', $delivered, true );
+		}
+		if ( $identifier_type === 'email' ) {
+			return in_array( 'email', $delivered, true );
+		}
+		return true;
 	}
 
 	/** Shared per-challenge lifecycle lock key (delivery and verification agree). */

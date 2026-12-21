@@ -1034,6 +1034,82 @@
     "reset_password_border": {
       "type": "object",
       "default": {}
+    },
+    "stay_signed_in_text": {
+      "type": "string",
+      "default": ""
+    },
+    "stay_signed_in_align": {
+      "type": "string",
+      "default": ""
+    },
+    "stay_signed_in_gap": {
+      "type": "string",
+      "default": ""
+    },
+    "stay_signed_in_margin": {
+      "type": "object",
+      "default": {}
+    },
+    "stay_signed_in_padding": {
+      "type": "object",
+      "default": {}
+    },
+    "stay_signed_in_background": {
+      "type": "string",
+      "default": ""
+    },
+    "stay_signed_in_border": {
+      "type": "object",
+      "default": {}
+    },
+    "stay_signed_in_font_size": {
+      "type": "string",
+      "default": ""
+    },
+    "stay_signed_in_font_weight": {
+      "type": "string",
+      "default": ""
+    },
+    "stay_signed_in_line_height": {
+      "type": "string",
+      "default": ""
+    },
+    "stay_signed_in_letter_spacing": {
+      "type": "string",
+      "default": ""
+    },
+    "stay_signed_in_text_color": {
+      "type": "string",
+      "default": ""
+    },
+    "stay_signed_in_box_size": {
+      "type": "string",
+      "default": ""
+    },
+    "stay_signed_in_box_background": {
+      "type": "string",
+      "default": ""
+    },
+    "stay_signed_in_box_border": {
+      "type": "object",
+      "default": {}
+    },
+    "stay_signed_in_checked_background": {
+      "type": "string",
+      "default": ""
+    },
+    "stay_signed_in_checked_border_color": {
+      "type": "string",
+      "default": ""
+    },
+    "stay_signed_in_check_color": {
+      "type": "string",
+      "default": ""
+    },
+    "stay_signed_in_box_shadow": {
+      "type": "string",
+      "default": ""
     }
   },
   "keywords": [

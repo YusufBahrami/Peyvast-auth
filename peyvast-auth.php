@@ -3,7 +3,7 @@
  * Plugin Name:       Peyvast Auth
  * Plugin URI:        https://github.com/yusufbahrami/peyvast-auth
  * Description:       Secure phone and email OTP authentication with password login, registration and Iran provider integrations.
- * Version:           1.0.2
+ * Version:           1.1.0
  * Requires at least: 6.8
  * Requires PHP:      8.1
  * Tested up to:      7.1
@@ -17,7 +17,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'PEYVAST_AUTH_VERSION', '1.0.2' );
+define( 'PEYVAST_AUTH_VERSION', '1.1.0' );
 define( 'PEYVAST_AUTH_TEXT_DOMAIN', 'peyvast-auth' );
 define( 'PEYVAST_AUTH_FILE', __FILE__ );
 define( 'PEYVAST_AUTH_DIR', plugin_dir_path( __FILE__ ) );
@@ -62,3 +62,10 @@ add_action(
 	},
 	20
 );
+
+if ( ! function_exists( 'peyvast_auth_logout_url' ) ) {
+	/** Return a nonced Peyvast Auth logout URL for logged-in users, or an empty string for guests. */
+	function peyvast_auth_logout_url( string $redirect = '' ): string {
+		return Peyvast\Auth\Core\Plugin::logout_url( $redirect );
+	}
+}

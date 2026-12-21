@@ -115,6 +115,12 @@ final class SettingsPage {
 		if ( $status === 'running' ) {
 			return sprintf( esc_html__( 'Batch Migration is running: %1$d of %2$d users processed. %3$d migrated and %4$d already current.', 'peyvast-auth' ), $processed, $total, $migrated, $current );
 		}
+		if ( $status === 'paused' ) {
+			return sprintf( esc_html__( 'Batch Migration is paused after %1$d of %2$d users. %3$d migrated and %4$d already current.', 'peyvast-auth' ), $processed, $total, $migrated, $current );
+		}
+		if ( $status === 'cancelled' ) {
+			return sprintf( esc_html__( 'Batch Migration was cancelled after %1$d of %2$d users. %3$d migrated and %4$d already current were kept.', 'peyvast-auth' ), $processed, $total, $migrated, $current );
+		}
 		if ( $status === 'failed' ) {
 			return sprintf( esc_html__( 'Batch Migration stopped after %1$d of %2$d users. %3$d migrated and %4$d failures were recorded.', 'peyvast-auth' ), $processed, $total, $migrated, $failed );
 		}
@@ -216,6 +222,11 @@ final class SettingsPage {
 				'description' => esc_html__( 'Google sign-in.', 'peyvast-auth' ),
 				'icon'        => 'dashicons-google',
 			),
+			'datalayer'      => array(
+				'label'       => esc_html__( 'Data Layer', 'peyvast-auth' ),
+				'description' => esc_html__( 'Google Tag Manager dataLayer events and user_id tracking.', 'peyvast-auth' ),
+				'icon'        => 'dashicons-chart-bar',
+			),
 		);
 	}
 
@@ -303,6 +314,7 @@ final class SettingsPage {
 				</div>
 				<div class="peyvast-auth-admin__status"><span class="peyvast-auth-status-dot <?php echo ! empty( $settings['general']['enabled'] ) ? 'is-on' : 'is-off'; ?>"></span><span><?php echo ! empty( $settings['general']['enabled'] ) ? esc_html__( 'Enabled', 'peyvast-auth' ) : esc_html__( 'Disabled', 'peyvast-auth' ); ?></span><span class="peyvast-auth-status-version">v<?php echo esc_html( PEYVAST_AUTH_VERSION ); ?></span></div>
 			</header>
+			<hr class="wp-header-end" />
 
 			<form id="peyvast-auth-settings-form" class="peyvast-auth-settings-form" data-peyvast-auth-settings-form>
 				<div class="peyvast-auth-admin__layout">
@@ -413,6 +425,40 @@ final class SettingsPage {
 				self::toggle( 'peyvast_auth_settings[authentication][password_reset][email]', ! empty( $s['authentication']['password_reset']['email'] ), __( 'Allow reset with email', 'peyvast-auth' ) );
 				self::toggle( 'peyvast_auth_settings[authentication][password_reset][email_copy_for_phone]', ! empty( $s['authentication']['password_reset']['email_copy_for_phone'] ), __( 'Also send reset OTP to email when phone reset is used', 'peyvast-auth' ) );
 				self::card_end();
+				self::card_start( __( 'Stay signed in', 'peyvast-auth' ), __( 'Control how long signed-in users stay logged in and whether visitors choose on the form.', 'peyvast-auth' ) );
+				$stay = is_array( $s['authentication']['stay_signed_in'] ?? null ) ? $s['authentication']['stay_signed_in'] : array();
+				self::field(
+					__( 'Stay signed in behavior', 'peyvast-auth' ),
+					'peyvast_auth_settings[authentication][stay_signed_in][mode]',
+					(string) ( $stay['mode'] ?? 'always' ),
+					'select',
+					__( 'Choose whether the administrator enforces persistent sessions for everyone or shows a checkbox to visitors.', 'peyvast-auth' ),
+					array(
+						'options' => array(
+							'always'      => __( 'Always stay signed in (hide checkbox)', 'peyvast-auth' ),
+							'user_choice' => __( 'Let users choose (show checkbox in form)', 'peyvast-auth' ),
+							'never'       => __( 'Standard WordPress session (hide checkbox)', 'peyvast-auth' ),
+						),
+					)
+				);
+				echo '<div class="peyvast-auth-conditional" data-peyvast-auth-condition-field="peyvast_auth_settings[authentication][stay_signed_in][mode]" data-peyvast-auth-condition-value="user_choice">';
+				self::toggle( 'peyvast_auth_settings[authentication][stay_signed_in][default_checked]', ! empty( $stay['default_checked'] ), __( 'Check "Stay signed in" by default', 'peyvast-auth' ) );
+				echo '</div>';
+				self::field(
+					__( 'Stay signed in duration (days)', 'peyvast-auth' ),
+					'peyvast_auth_settings[authentication][stay_signed_in][duration_days]',
+					(string) max( 1, min( 365, (int) ( $stay['duration_days'] ?? 30 ) ) ),
+					'number',
+					__( 'How many days a remembered user stays signed in (1–365 days).', 'peyvast-auth' ),
+					array(
+						'min'             => 1,
+						'max'             => 365,
+						'step'            => 1,
+						'condition_field' => 'peyvast_auth_settings[authentication][stay_signed_in][mode]',
+						'condition_value' => 'always,user_choice',
+					)
+				);
+				self::card_end();
 				break;
 			case 'otp':
 				self::card_start( __( 'OTP behavior', 'peyvast-auth' ), __( 'Cooldown applies per session; the first stage shows no timer.', 'peyvast-auth' ) );
@@ -494,7 +540,7 @@ final class SettingsPage {
 				$source_summary = Settings::phone_source();
 				echo '<div class="peyvast-auth-source-summary peyvast-auth-source-summary--top"><span class="peyvast-auth-source-summary__icon dashicons dashicons-info-outline" aria-hidden="true"></span><div class="peyvast-auth-source-summary__content"><strong>' . esc_html__( 'Current phone source', 'peyvast-auth' ) . '</strong><p>' . esc_html( $source_summary['type'] === 'user_meta' ? ( $source_summary['key'] !== '' ? sprintf( __( 'Legacy source %s; user_login is the tertiary fallback source for users without a valid Peyvast Mobile Number.', 'peyvast-auth' ), $source_summary['key'] ) : __( 'Legacy source is configured; user_login is the tertiary fallback source for users without a valid Peyvast Mobile Number.', 'peyvast-auth' ) ) : __( 'Legacy source disabled; user_login is the fallback source for users without a valid Peyvast Mobile Number.', 'peyvast-auth' ) ) . '</p><p class="peyvast-auth-help peyvast-auth-migration-source-note">' . wp_kses_post( __( 'Migration will skip users who already have a valid phone number in <strong>Peyvast Mobile Number</strong>.', 'peyvast-auth' ) ) . '</p></div></div>';
 				self::card_start( __( 'Batch Migration', 'peyvast-auth' ), __( 'Use the configured phone source to populate Peyvast phone data for existing users. Batch work runs in the background and can be resumed.', 'peyvast-auth' ) );
-				echo '<div class="peyvast-auth-migration-tool" data-peyvast-auth-migration-box="default"><div><strong>' . esc_html__( 'Phone migration', 'peyvast-auth' ) . '</strong><p>' . esc_html__( 'Migrates the current phone source into the Peyvast phone field. WooCommerce migration is intentionally not part of this process. Create a database backup before starting.', 'peyvast-auth' ) . '</p></div><button type="button" class="peyvast-auth-button peyvast-auth-button--secondary" data-peyvast-auth-migrate-user>' . esc_html__( 'Run Batch Migration', 'peyvast-auth' ) . '</button><div class="peyvast-auth-migration-notice" data-peyvast-auth-migration-notice="default" hidden role="status" aria-live="polite" tabindex="-1"><span class="peyvast-auth-migration-icons" aria-hidden="true"><span class="dashicons dashicons-info-outline" data-peyvast-auth-migration-icon="info"></span><span class="dashicons dashicons-update" data-peyvast-auth-migration-icon="loading" hidden></span><span class="dashicons dashicons-yes-alt" data-peyvast-auth-migration-icon="success" hidden></span><span class="dashicons dashicons-warning" data-peyvast-auth-migration-icon="warning" hidden></span><span class="dashicons dashicons-dismiss" data-peyvast-auth-migration-icon="error" hidden></span></span><div><strong>' . esc_html__( 'Migration status', 'peyvast-auth' ) . '</strong><p data-peyvast-auth-migration-message></p></div><button type="button" class="peyvast-auth-migration-close" data-peyvast-auth-migration-close hidden aria-label="' . esc_attr__( 'Dismiss migration notice', 'peyvast-auth' ) . '"><span class="dashicons dashicons-dismiss" aria-hidden="true"></span></button></div><div class="peyvast-auth-migration-progress" data-peyvast-auth-migration-progress hidden role="progressbar" aria-label="' . esc_attr__( 'Migration progress', 'peyvast-auth' ) . '" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></div><dl class="peyvast-auth-migration-counters" data-peyvast-auth-migration-counters hidden><div><dt>' . esc_html__( 'Processed', 'peyvast-auth' ) . '</dt><dd data-counter="processed">0</dd></div><div><dt>' . esc_html__( 'Migrated', 'peyvast-auth' ) . '</dt><dd data-counter="migrated">0</dd></div><div><dt>' . esc_html__( 'Already current', 'peyvast-auth' ) . '</dt><dd data-counter="already_current">0</dd></div><div><dt>' . esc_html__( 'Missing', 'peyvast-auth' ) . '</dt><dd data-counter="missing">0</dd></div><div><dt>' . esc_html__( 'Invalid', 'peyvast-auth' ) . '</dt><dd data-counter="invalid">0</dd></div><div><dt>' . esc_html__( 'Conflicts', 'peyvast-auth' ) . '</dt><dd data-counter="conflict">0</dd></div><div><dt>' . esc_html__( 'Failed', 'peyvast-auth' ) . '</dt><dd data-counter="failed">0</dd></div><div><dt>' . esc_html__( 'Skipped', 'peyvast-auth' ) . '</dt><dd data-counter="skipped">0</dd></div></dl></div>';
+				echo '<div class="peyvast-auth-migration-tool" data-peyvast-auth-migration-box="default"><div><strong>' . esc_html__( 'Phone migration', 'peyvast-auth' ) . '</strong><p>' . esc_html__( 'Migrates the current phone source into the Peyvast phone field. WooCommerce migration is intentionally not part of this process. Create a database backup before starting.', 'peyvast-auth' ) . '</p></div><div class="peyvast-auth-migration-actions"><button type="button" class="peyvast-auth-button peyvast-auth-button--secondary" data-peyvast-auth-migrate-user>' . esc_html__( 'Run Batch Migration', 'peyvast-auth' ) . '</button><div class="peyvast-auth-migration-pause-group" data-peyvast-auth-migration-pause-group hidden><input type="number" class="peyvast-auth-input peyvast-auth-migration-pause-duration" data-peyvast-auth-migration-pause-value value="15" min="0" max="43200" step="1" aria-label="' . esc_attr__( 'Pause duration', 'peyvast-auth' ) . '"><select class="peyvast-auth-select peyvast-auth-migration-pause-unit" data-peyvast-auth-migration-pause-unit aria-label="' . esc_attr__( 'Pause duration unit', 'peyvast-auth' ) . '"><option value="minutes">' . esc_html__( 'Minutes', 'peyvast-auth' ) . '</option><option value="hours">' . esc_html__( 'Hours', 'peyvast-auth' ) . '</option><option value="seconds">' . esc_html__( 'Seconds', 'peyvast-auth' ) . '</option><option value="manual">' . esc_html__( 'Until resumed', 'peyvast-auth' ) . '</option></select><button type="button" class="peyvast-auth-button peyvast-auth-button--secondary" data-peyvast-auth-migration-pause>' . esc_html__( 'Pause', 'peyvast-auth' ) . '</button></div><button type="button" class="peyvast-auth-button peyvast-auth-button--primary" data-peyvast-auth-migration-resume hidden>' . esc_html__( 'Resume', 'peyvast-auth' ) . '</button><button type="button" class="peyvast-auth-button peyvast-auth-button--danger" data-peyvast-auth-migration-cancel hidden>' . esc_html__( 'Cancel', 'peyvast-auth' ) . '</button></div><div class="peyvast-auth-migration-notice" data-peyvast-auth-migration-notice="default" hidden role="status" aria-live="polite" tabindex="-1"><span class="peyvast-auth-migration-icons" aria-hidden="true"><span class="dashicons dashicons-info-outline" data-peyvast-auth-migration-icon="info"></span><span class="dashicons dashicons-update" data-peyvast-auth-migration-icon="loading" hidden></span><span class="dashicons dashicons-yes-alt" data-peyvast-auth-migration-icon="success" hidden></span><span class="dashicons dashicons-warning" data-peyvast-auth-migration-icon="warning" hidden></span><span class="dashicons dashicons-dismiss" data-peyvast-auth-migration-icon="error" hidden></span></span><div><strong>' . esc_html__( 'Migration status', 'peyvast-auth' ) . '</strong><p data-peyvast-auth-migration-message></p></div><button type="button" class="peyvast-auth-migration-close" data-peyvast-auth-migration-close hidden aria-label="' . esc_attr__( 'Dismiss migration notice', 'peyvast-auth' ) . '"><span class="dashicons dashicons-dismiss" aria-hidden="true"></span></button></div><div class="peyvast-auth-migration-progress" data-peyvast-auth-migration-progress hidden role="progressbar" aria-label="' . esc_attr__( 'Migration progress', 'peyvast-auth' ) . '" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></div><dl class="peyvast-auth-migration-counters" data-peyvast-auth-migration-counters hidden><div><dt>' . esc_html__( 'Processed', 'peyvast-auth' ) . '</dt><dd data-counter="processed">0</dd></div><div><dt>' . esc_html__( 'Migrated', 'peyvast-auth' ) . '</dt><dd data-counter="migrated">0</dd></div><div><dt>' . esc_html__( 'Already current', 'peyvast-auth' ) . '</dt><dd data-counter="already_current">0</dd></div><div><dt>' . esc_html__( 'Missing', 'peyvast-auth' ) . '</dt><dd data-counter="missing">0</dd></div><div><dt>' . esc_html__( 'Invalid', 'peyvast-auth' ) . '</dt><dd data-counter="invalid">0</dd></div><div><dt>' . esc_html__( 'Conflicts', 'peyvast-auth' ) . '</dt><dd data-counter="conflict">0</dd></div><div><dt>' . esc_html__( 'Failed', 'peyvast-auth' ) . '</dt><dd data-counter="failed">0</dd></div><div><dt>' . esc_html__( 'Skipped', 'peyvast-auth' ) . '</dt><dd data-counter="skipped">0</dd></div></dl></div>';
 				self::card_end();
 				self::card_start( __( 'Lazy Migration', 'peyvast-auth' ), __( 'Optional. When enabled, a successful authentication migrates only the current user using the same PhoneMigrationEngine.', 'peyvast-auth' ) );
 				self::toggle( 'peyvast_auth_settings[migration][lazy_enabled]', ! empty( $s['migration']['lazy_enabled'] ), __( 'Enable Lazy Migration', 'peyvast-auth' ), __( 'Queued after successful OTP, password or Google authentication and runs in the background without delaying the login response.', 'peyvast-auth' ) );
@@ -869,6 +915,46 @@ final class SettingsPage {
 				self::card_start( __( 'Sign in with Google', 'peyvast-auth' ), __( 'Independent identity provider; registration stays phone-only.', 'peyvast-auth' ) );
 				self::toggle( 'peyvast_auth_settings[google][enabled]', ! empty( $s['google']['enabled'] ), __( 'Enable Google sign-in', 'peyvast-auth' ) );
 				self::field( __( 'Google Client ID', 'peyvast-auth' ), 'peyvast_auth_settings[google][client_id]', (string) $s['google']['client_id'] );
+				self::card_end();
+				break;
+			case 'datalayer':
+				$dl = is_array( $s['datalayer'] ?? null ) ? $s['datalayer'] : array();
+				self::card_start( __( 'Data Layer tracking', 'peyvast-auth' ), __( 'Push authentication events and user_id into window.dataLayer after successful login or registration.', 'peyvast-auth' ) );
+				self::toggle( 'peyvast_auth_settings[datalayer][enabled]', ! empty( $dl['enabled'] ), __( 'Enable Data Layer tracking', 'peyvast-auth' ), __( 'When disabled, no user_id cookie/localStorage entries or dataLayer events are emitted.', 'peyvast-auth' ) );
+				echo '<div class="peyvast-auth-conditional" data-peyvast-auth-condition-field="peyvast_auth_settings[datalayer][enabled]" data-peyvast-auth-condition-value="1">';
+				self::toggle( 'peyvast_auth_settings[datalayer][push_user_id]', ! empty( $dl['push_user_id'] ), __( 'Store and push unique user_id', 'peyvast-auth' ), __( 'Stores the authenticated WordPress user ID under user_id (cookie / localStorage) and pushes it to window.dataLayer; cleared automatically on logout.', 'peyvast-auth' ) );
+				self::field(
+					__( 'user_id storage target', 'peyvast-auth' ),
+					'peyvast_auth_settings[datalayer][user_id_storage]',
+					(string) ( $dl['user_id_storage'] ?? 'both' ),
+					'select',
+					__( 'Choose where user_id is persisted in the visitor browser when enabled.', 'peyvast-auth' ),
+					array(
+						'options'         => array(
+							'both'          => __( 'Cookie and LocalStorage', 'peyvast-auth' ),
+							'cookie'        => __( 'Cookie only', 'peyvast-auth' ),
+							'local_storage' => __( 'LocalStorage only', 'peyvast-auth' ),
+						),
+						'condition_field' => 'peyvast_auth_settings[datalayer][push_user_id]',
+						'condition_value' => '1',
+					)
+				);
+				self::toggle( 'peyvast_auth_settings[datalayer][push_login]', ! empty( $dl['push_login'] ), __( 'Push login event to dataLayer', 'peyvast-auth' ), __( 'Pushes { event: "login", method } when an existing user completes login.', 'peyvast-auth' ) );
+				self::toggle( 'peyvast_auth_settings[datalayer][push_sign_up]', ! empty( $dl['push_sign_up'] ), __( 'Push sign_up event to dataLayer', 'peyvast-auth' ), __( 'Pushes { event: "sign_up", method } when a new user completes registration.', 'peyvast-auth' ) );
+				self::field(
+					__( 'Event firing timing', 'peyvast-auth' ),
+					'peyvast_auth_settings[datalayer][event_timing]',
+					(string) ( $dl['event_timing'] ?? 'immediate' ),
+					'select',
+					__( 'Choose whether login and sign_up events fire immediately on the current page after authentication succeeds, or on the destination page after redirect.', 'peyvast-auth' ),
+					array(
+						'options' => array(
+							'immediate'      => __( 'Immediately after success (same page)', 'peyvast-auth' ),
+							'after_redirect' => __( 'After redirect to destination page', 'peyvast-auth' ),
+						),
+					)
+				);
+				echo '</div>';
 				self::card_end();
 				break;
 		}

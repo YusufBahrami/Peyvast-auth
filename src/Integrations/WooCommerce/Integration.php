@@ -442,7 +442,7 @@ final class Integration {
 		if ( $uri === '' ) {
 			return '';
 		}
-		$url = home_url( $uri );
+		$url = remove_query_arg( 'peyvast_auth_refresh', home_url( $uri ) );
 		return wp_validate_redirect( $url, '' ) ? esc_url_raw( $url ) : '';
 	}
 }

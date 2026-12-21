@@ -4,6 +4,7 @@ namespace Peyvast\Auth\Infrastructure\Providers\SMS;
 use Peyvast\Auth\Domain\Phone\PhoneNumber;
 use Peyvast\Auth\Core\Config\Settings;
 use Peyvast\Auth\Infrastructure\Providers\ProviderInterface;
+use Peyvast\Auth\Infrastructure\Providers\ProviderManager;
 use Peyvast\Auth\Infrastructure\Providers\ProviderResult;
 
 defined( 'ABSPATH' ) || exit;
@@ -35,7 +36,7 @@ final class IpPanelUsernamePassword implements ProviderInterface {
 				'input_data'   => wp_json_encode( array( (string) ( $c['input_name'] ?: 'verification-code' ) => (string) $otp ) ),
 				'pattern_code' => $c['pattern_code'],
 			);
-			$response        = wp_remote_post( $request_url, array( 'timeout' => $timeout, 'body' => $request_payload ) );
+			$response        = ProviderManager::http_post( $request_url, array( 'timeout' => $timeout, 'body' => $request_payload ) );
 		} else {
 			$request_method  = 'POST';
 			$request_url     = 'https://ippanel.com/services.jspd';
@@ -47,7 +48,7 @@ final class IpPanelUsernamePassword implements ProviderInterface {
 				'to'      => wp_json_encode( array( $phone ) ),
 				'op'      => 'send',
 			);
-			$response        = wp_remote_post(
+			$response        = ProviderManager::http_post(
 				$request_url,
 				array(
 					'timeout' => $timeout,

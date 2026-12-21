@@ -70,7 +70,7 @@ final class PhoneMigrationEngine {
 				}
 				return array( 'status' => 'already_current' );
 			}
-			if ( ! PhoneIdentityIndex::available() || ! PhoneIdentityIndex::primary_ready() ) {
+			if ( ! PhoneIdentityIndex::available() || ! PhoneIdentityIndex::ensure_ready_for_migration( 3 ) || ! PhoneIdentityIndex::primary_ready() ) {
 				return array( 'status' => 'failed', 'reason' => 'identity_index_not_ready' );
 			}
 			$conflict = $this->has_target_conflict( $canonical, (int) $user->ID, $source_snapshot );
@@ -86,11 +86,15 @@ final class PhoneMigrationEngine {
 			$hash = PhoneNumber::hash_value( $canonical );
 			$old_phone = $target;
 			$old_hash = (string) get_user_meta( $user->ID, '_peyvast_auth_phone_canonical', true );
-			$ok1 = update_user_meta( $user->ID, '_peyvast_auth_phone', $stored );
-			$ok2 = update_user_meta( $user->ID, '_peyvast_auth_phone_canonical', $hash );
+			$ok1 = ( $old_phone === $stored ) ? true : update_user_meta( $user->ID, '_peyvast_auth_phone', $stored );
+			$ok2 = ( $old_hash === $hash ) ? true : update_user_meta( $user->ID, '_peyvast_auth_phone_canonical', $hash );
 			$actual = (string) get_user_meta( $user->ID, '_peyvast_auth_phone', true );
 			$actual_hash = (string) get_user_meta( $user->ID, '_peyvast_auth_phone_canonical', true );
 			$indexed = PhoneIdentityIndex::contains( (int) $user->ID, PhoneIdentityIndex::SOURCE_PRIMARY, $canonical );
+			if ( ! $indexed ) {
+				PhoneIdentityIndex::sync_primary( (int) $user->ID );
+				$indexed = PhoneIdentityIndex::contains( (int) $user->ID, PhoneIdentityIndex::SOURCE_PRIMARY, $canonical );
+			}
 			if ( false === $ok1 || false === $ok2 || $actual !== $stored || $actual_hash !== $hash || ! $indexed ) {
 				$restored_phone = $this->restore_meta( $user->ID, '_peyvast_auth_phone', $old_phone );
 				$restored_hash = $this->restore_meta( $user->ID, '_peyvast_auth_phone_canonical', $old_hash );
@@ -119,6 +123,7 @@ final class PhoneMigrationEngine {
 	}
 
 	private function has_target_conflict( string $canonical, int $user_id, array $source_snapshot ): array {
+		PhoneIdentityIndex::ensure_ready_for_migration( 3 );
 		$sources = array( PhoneIdentityIndex::SOURCE_PRIMARY );
 		$legacy_configured = ( $source_snapshot['legacy_type'] ?? '' ) === 'user_meta' && ! empty( $source_snapshot['legacy_key'] );
 		if ( $legacy_configured ) {

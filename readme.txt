@@ -5,7 +5,7 @@ WordPress: 6.8+
 Requires at least: 6.8
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 1.0.2
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -22,16 +22,21 @@ Peyvast Auth brings modern, phone-first authentication to WordPress. Visitors si
 * Password recovery that revokes all existing sessions and never auto-signs the user in
 * Optional secondary OTP delivered to the user's email when one exists
 * Optional Google sign-in with full local ID-token verification (signature, issuer, audience, and claims)
+* Configurable "Stay signed in" sessions (`1–365` days): force persistent sessions for all users, use standard WordPress sessions, or show a synchronized checkbox on the form
 
 = Built for your stack =
 
-* Server-rendered Blocks and Bricks elements with editor controls and dynamic data support
+* Server-rendered Blocks and Bricks elements with editor controls, dynamic data support, and styling options for the "Stay signed in" checkbox
+* Optional Data Layer tracking (`window.dataLayer` `login` and `sign_up` events, plus `user_id` cookie/localStorage persistence) configured under the Data Layer settings tab
+* Bricks dynamic tag `{peyvast_auth_current_url}` for the current request URL, including UTF-8 paths and query strings
 * Back buttons return to the previous authentication stage, or to the previous page from the initial stage
 * WooCommerce integration: customer phone synchronization, account/checkout/order-receipt redirects, and HPOS compatibility
 * Pluggable SMS and email provider adapters, configured under the Providers settings with a built-in test endpoint
 * Customizable HTML OTP email template with locale-aware document direction and no forced Persian/RTL markup
 * Tools to migrate existing users to verified phone numbers
 * Translation-ready, including a bundled Persian language pack
+
+The current-URL dynamic tag is rendered server-side; URL fragments (`#...`) are browser-only and are not sent to WordPress.
 
 = Security first =
 
@@ -42,6 +47,8 @@ Peyvast Auth brings modern, phone-first authentication to WordPress. Visitors si
 * Enumeration-neutral responses: unknown email logins and unknown reset identifiers return a success-shaped response with nothing stored or sent
 * Initial OTP delivery happens inside the request and all configured delivery channels are mandatory: the OTP stage appears only after every configured channel accepted the code, and a failed send returns a real error instead of a queued action
 * Redirect page IDs are validated against published/private pages and custom URLs are restricted to the local site
+* "Stay signed in" mode (`always`, `user_choice`, `never`) and duration (`1–365` days) are enforced server-side during session creation and auth-cookie expiration filtering
+* Authentication pages and post-login refresh redirects (`peyvast_auth_refresh`) send targeted no-cache directives, and REST responses send `Cache-Control: no-store`, without clearing site-wide caches on user login
 * Google key refreshes preserve an existing JWKS cache when the upstream endpoint is unavailable
 * Provider credentials are sanitized, never sent in request URLs, never returned in API responses, and redacted from diagnostics; delivery encryption keys derive from the WordPress deployment secrets, not the database
 * Privacy export and erasure for phone data, aligned with WordPress privacy tools

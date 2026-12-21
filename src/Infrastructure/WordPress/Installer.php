@@ -70,10 +70,12 @@ final class Installer {
 		if ( ! get_option( 'peyvast_auth_identifier_key' ) ) {
 			add_option( 'peyvast_auth_identifier_key', wp_generate_password( 64, true, true ), '', false );
 		}
-		// Activation may run before Action Scheduler initializes: persist the rebuild state
-		// here and let Scheduler::boot() enqueue from action_scheduler_init.
+		// Activation may run before Action Scheduler initializes: build empty/small index immediately
+		// so fresh installs are ready for migration right away without waiting on WP-Cron.
+		delete_transient( 'peyvast_auth_scheduler_checked' );
 		update_option( self::HEALTH_OPTION, array( 'status' => 'ready', 'checked_at' => time() ), false );
 		\Peyvast\Auth\Infrastructure\Persistence\PhoneIdentityIndex::mark_rebuild( false );
+		\Peyvast\Auth\Infrastructure\Persistence\PhoneIdentityIndex::ensure_ready_for_migration( 5 );
 	}
 
 	/** Repair/verify the plugin schema on demand. Used only after a runtime health failure. */

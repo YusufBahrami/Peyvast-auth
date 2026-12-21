@@ -173,8 +173,10 @@ final class GoogleAuthenticationService {
 		$response = wp_remote_get(
 			self::JWKS_URL,
 			array(
-				'timeout' => 10,
-				'headers' => array( 'Accept' => 'application/json' ),
+				'timeout'     => 10,
+				'redirection' => 0,
+				'sslverify'   => true,
+				'headers'     => array( 'Accept' => 'application/json' ),
 			)
 		);
 		if ( is_wp_error( $response ) ) {

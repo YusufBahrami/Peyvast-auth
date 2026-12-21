@@ -93,6 +93,7 @@ final class Logs {
 					<button class="peyvast-auth-button" type="submit"><span class="dashicons dashicons-trash" aria-hidden="true"></span><?php echo esc_html__( 'Clear logs', 'peyvast-auth' ); ?></button>
 				</form>
 			</header>
+			<hr class="wp-header-end" />
 
 			<?php if ( ! $logging_enabled ) : ?>
 				<div class="peyvast-auth-integration-banner is-warning" role="status">

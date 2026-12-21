@@ -329,6 +329,51 @@ final class PhoneIdentityIndex {
 		return self::table_available() && (string) ( self::status()['legacy_status'] ?? '' ) === 'ready';
 	}
 
+	/**
+	 * Synchronously advance any pending index rebuild up to a short time budget so fresh
+	 * installs or newly saved legacy meta keys are ready without waiting for WP-Cron.
+	 */
+	public static function ensure_ready_for_migration( int $budget_seconds = 8 ): bool {
+		if ( ! self::table_available() ) {
+			return false;
+		}
+		$source            = Settings::phone_source();
+		$legacy_configured = ( $source['type'] ?? '' ) === 'user_meta' && ! empty( $source['key'] );
+		$is_ready          = static function () use ( $legacy_configured ): bool {
+			return self::primary_ready() && ( ! $legacy_configured || self::legacy_ready() );
+		};
+		if ( $is_ready() ) {
+			return true;
+		}
+		$deadline = microtime( true ) + max( 1, $budget_seconds );
+		$lock     = DatabaseLock::acquire( 'phone-index:rebuild', 2 );
+		if ( ! $lock ) {
+			return $is_ready();
+		}
+		try {
+			$state = get_option( self::STATE_OPTION, array() );
+			if ( ! is_array( $state ) || empty( $state['phase'] ) || empty( $state['generation'] ) ) {
+				$state = self::mark_rebuild_state( $source );
+			}
+			$generation = (int) get_option( self::GENERATION_OPTION, 0 );
+			for ( $step = 0; $step < 200; $step++ ) {
+				if ( $is_ready() ) {
+					return true;
+				}
+				self::process_rebuild_locked( $generation, 0, false );
+				if ( $is_ready() || microtime( true ) >= $deadline ) {
+					break;
+				}
+			}
+			if ( ! $is_ready() && Scheduler::available() ) {
+				self::schedule_rebuild( 1, $generation, 0, false );
+			}
+			return $is_ready();
+		} finally {
+			$lock->release();
+		}
+	}
+
 	/** Process one rebuild batch; the generation arg drops stale chains. */
 	public static function process_rebuild( $generation = 0, int $attempt = 0 ): void {
 		$lock = DatabaseLock::acquire( 'phone-index:rebuild', 0 );
@@ -343,7 +388,7 @@ final class PhoneIdentityIndex {
 		}
 	}
 
-	private static function process_rebuild_locked( int $generation, int $attempt ): void {
+	private static function process_rebuild_locked( int $generation, int $attempt, bool $schedule_next = true ): void {
 		global $wpdb;
 		$source = Settings::phone_source();
 		$state  = get_option( self::STATE_OPTION, array() );
@@ -391,7 +436,9 @@ final class PhoneIdentityIndex {
 				$state['last_clear_id'] = end( $ids );
 				$state['updated_at'] = time();
 				update_option( self::STATE_OPTION, $state, false );
-				self::schedule_rebuild( 1, $generation, 0, false );
+				if ( $schedule_next ) {
+					self::schedule_rebuild( 1, $generation, 0, false );
+				}
 				return;
 			}
 			$state['last_id'] = 0;
@@ -437,7 +484,9 @@ final class PhoneIdentityIndex {
 				$state['last_meta_id'] = (int) end( $rows )->umeta_id;
 				$state['updated_at'] = time();
 				update_option( self::STATE_OPTION, $state, false );
-				self::schedule_rebuild( 1, $generation, 0, false );
+				if ( $schedule_next ) {
+					self::schedule_rebuild( 1, $generation, 0, false );
+				}
 				return;
 			}
 			$wpdb->query( 'COMMIT' ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
@@ -445,10 +494,13 @@ final class PhoneIdentityIndex {
 			$state['completed_at']   = time();
 			$state['generation']     = max( 1, (int) ( $state['generation'] ?? 0 ) );
 			$state['last_id']        = 0;
+			$state['last_meta_id']   = 0;
 			$state['phase']          = 'clear_legacy';
 			$state['legacy_status']  = ( ( $source['type'] ?? '' ) === 'user_meta' && ! empty( $source['key'] ) ) ? 'not_ready' : ( ( $source['type'] ?? '' ) === 'user_meta' ? 'needs_configuration' : 'disabled' );
 			update_option( self::STATE_OPTION, $state, false );
-			self::schedule_rebuild( 1, $generation, 0, false );
+			if ( $schedule_next ) {
+				self::schedule_rebuild( 1, $generation, 0, false );
+			}
 			return;
 		}
 
@@ -489,7 +541,9 @@ final class PhoneIdentityIndex {
 				$state['last_meta_id'] = (int) end( $rows )->umeta_id;
 				$state['updated_at'] = time();
 				update_option( self::STATE_OPTION, $state, false );
-				self::schedule_rebuild( 1, $generation, 0, false );
+				if ( $schedule_next ) {
+					self::schedule_rebuild( 1, $generation, 0, false );
+				}
 				return;
 			}
 			$wpdb->query( 'COMMIT' ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
@@ -574,7 +628,7 @@ final class PhoneIdentityIndex {
 	/** Schedule one rebuild batch; continuations stay non-unique, serialized by lock. */
 	private static function schedule_rebuild( int $delay = 1, int $generation = 0, int $attempt = 0, bool $unique = true ): bool {
 		if ( $generation <= 0 ) $generation = (int) get_option( self::GENERATION_OPTION, 0 );
-		$scheduled = Scheduler::schedule_single( Scheduler::HOOK_PHONE_INDEX_REBUILD, array( $generation, $attempt ), max( 1, $delay ), $unique ) > 0;
+		$scheduled = Scheduler::schedule_single( Scheduler::HOOK_PHONE_INDEX_REBUILD, array( $generation, $attempt ), max( 1, $delay ), $unique, 15 ) > 0;
 		if ( ! $scheduled ) {
 			Logger::error( 'migration', 'phone_index_schedule_failed', 'Phone identity index rebuild could not be scheduled.', array( 'generation' => $generation, 'attempt' => $attempt ) );
 		}

@@ -36,15 +36,16 @@ final class WordPressMail implements ProviderInterface {
 			'{email}'      => esc_html( $email ),
 			'{identifier}' => esc_html( (string) ( $context['identifier'] ?? $email ) ),
 		);
-		$subject = strtr( wp_strip_all_tags( $subject ), array_map( 'wp_specialchars_decode', $replace ) );
+		$subject = str_replace( array( "\r", "\n", "\0" ), '', strtr( wp_strip_all_tags( $subject ), array_map( 'wp_specialchars_decode', $replace ) ) );
 		$body    = strtr( $body, $replace );
-		$body = $this->ensure_html_document( $body );
+		$body    = $this->ensure_html_document( $body );
 
 		$headers  = array( 'Content-Type: text/html; charset=UTF-8' );
 		$fromName = trim( (string) Settings::get( 'providers.email.sender_name', '' ) ) ?: Settings::default_email_sender_name();
+		$fromName = trim( str_replace( array( "\r", "\n", "\0", '<', '>', '"' ), '', sanitize_text_field( $fromName ) ) );
 		$from     = sanitize_email( (string) Settings::get( 'providers.email.sender_address', '' ) ) ?: Settings::default_email_sender_address();
 		if ( $from && is_email( $from ) ) {
-			$headers[] = 'From: ' . sanitize_text_field( $fromName ) . ' <' . $from . '>';
+			$headers[] = $fromName !== '' ? 'From: ' . $fromName . ' <' . $from . '>' : 'From: ' . $from;
 			$headers[] = 'Reply-To: ' . $from;
 		}
 		$safe_body    = str_replace( (string) $otp, '[redacted]', $body );

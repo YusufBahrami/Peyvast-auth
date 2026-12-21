@@ -50,7 +50,7 @@ final class OtpChallengeStore {
 	}
 
 	/** Verify an OTP under the challenge row lock; attempts are serialized. */
-	public function verify_code( int $id, string $otp_hash, string $token_hash, int $limit ) {
+	public function verify_code( int $id, string $otp_hash, string $token_hash, int $limit, bool $consume = false ) {
 		global $wpdb;
 		$wpdb->query( 'START TRANSACTION' ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
 		try {
@@ -103,21 +103,39 @@ final class OtpChallengeStore {
 				return new \WP_Error( $locked ? 'otp_locked' : 'invalid_otp', $locked ? __( 'The number of requests exceeds the allowed limit.', 'peyvast-auth' ) : __( 'The verification code is incorrect.', 'peyvast-auth' ) );
 			}
 
-			$updated = $wpdb->query(
-				$wpdb->prepare(
-					'UPDATE ' . PEYVAST_AUTH_OTP_TABLE . ' SET verified_at=%s, otp_hash=%s, updated_at=%s WHERE id=%d AND verified_at IS NULL AND consumed_at IS NULL',
-					gmdate( 'Y-m-d H:i:s' ),
-					$token_hash,
-					gmdate( 'Y-m-d H:i:s' ),
-					$id
-				)
-			);
+			$now          = gmdate( 'Y-m-d H:i:s' );
+			$consume_now  = $consume && (string) $row->purpose === 'otp_login' && (int) $row->user_id > 0;
+			if ( $consume_now ) {
+				$updated = $wpdb->query(
+					$wpdb->prepare(
+						'UPDATE ' . PEYVAST_AUTH_OTP_TABLE . ' SET verified_at=%s, consumed_at=%s, processing_at=NULL, otp_hash=%s, updated_at=%s WHERE id=%d AND verified_at IS NULL AND consumed_at IS NULL',
+						$now,
+						$now,
+						$token_hash,
+						$now,
+						$id
+					)
+				);
+			} else {
+				$updated = $wpdb->query(
+					$wpdb->prepare(
+						'UPDATE ' . PEYVAST_AUTH_OTP_TABLE . ' SET verified_at=%s, otp_hash=%s, updated_at=%s WHERE id=%d AND verified_at IS NULL AND consumed_at IS NULL',
+						$now,
+						$token_hash,
+						$now,
+						$id
+					)
+				);
+			}
 			if ( (int) $updated !== 1 ) {
 				$wpdb->query( 'ROLLBACK' ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
 				return new \WP_Error( 'otp_used', __( 'This verification session has already been used.', 'peyvast-auth' ) );
 			}
 			$wpdb->query( 'COMMIT' ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
-			$row->verified_at = gmdate( 'Y-m-d H:i:s' );
+			$row->verified_at = $now;
+			if ( $consume_now ) {
+				$row->consumed_at = $now;
+			}
 			$row->otp_hash    = $token_hash;
 			return $row;
 		} catch ( \Throwable $e ) {
@@ -232,20 +250,38 @@ final class OtpChallengeStore {
 		return false !== $result;
 	}
 
+	/** Persist only the channels that actually succeeded when secondary delivery failed. */
+	public function update_channels( string $challenge_id, array $channels ): bool {
+		global $wpdb;
+		$value  = implode( ',', array_values( array_unique( array_filter( array_map( 'sanitize_key', $channels ) ) ) ) );
+		$result = $wpdb->query( $wpdb->prepare(
+			'UPDATE ' . PEYVAST_AUTH_OTP_TABLE . ' SET channels=%s, updated_at=%s WHERE challenge_id=%s AND consumed_at IS NULL',
+			$value, gmdate( 'Y-m-d H:i:s' ), $challenge_id
+		) );
+		return false !== $result;
+	}
+
 	/** Bounded batched purge of expired/consumed challenges, index-backed. */
 	public function purge(): void {
 		global $wpdb;
-		$cutoff = gmdate( 'Y-m-d H:i:s', time() - DAY_IN_SECONDS );
-		for ( $i = 0; $i < self::PURGE_ITERATIONS; $i++ ) {
-			$deleted = $wpdb->query(
-				$wpdb->prepare(
-					'DELETE FROM ' . PEYVAST_AUTH_OTP_TABLE . ' WHERE (expires_at < %s) OR (consumed_at IS NOT NULL AND updated_at < %s) LIMIT ' . self::PURGE_BATCH_SIZE,
-					$cutoff,
-					$cutoff
-				)
-			);
-			if ( ! $deleted || $deleted < self::PURGE_BATCH_SIZE ) {
-				break;
+		$now     = gmdate( 'Y-m-d H:i:s' );
+		$cutoff  = gmdate( 'Y-m-d H:i:s', time() - HOUR_IN_SECONDS );
+		$queries = array(
+			array(
+				'sql'  => 'DELETE FROM ' . PEYVAST_AUTH_OTP_TABLE . ' WHERE expires_at < %s AND resend_available_at < %s LIMIT ' . self::PURGE_BATCH_SIZE,
+				'args' => array( $cutoff, $now ),
+			),
+			array(
+				'sql'  => 'DELETE FROM ' . PEYVAST_AUTH_OTP_TABLE . ' WHERE consumed_at IS NOT NULL AND updated_at < %s LIMIT ' . self::PURGE_BATCH_SIZE,
+				'args' => array( $cutoff ),
+			),
+		);
+		foreach ( $queries as $query ) {
+			for ( $i = 0; $i < self::PURGE_ITERATIONS; $i++ ) {
+				$deleted = $wpdb->query( $wpdb->prepare( $query['sql'], $query['args'] ) );
+				if ( ! $deleted || $deleted < self::PURGE_BATCH_SIZE ) {
+					break;
+				}
 			}
 		}
 	}

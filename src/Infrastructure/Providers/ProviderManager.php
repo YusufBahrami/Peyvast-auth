@@ -15,6 +15,20 @@ defined( 'ABSPATH' ) || exit;
 
 /** Selects adapters and normalizes all provider outcomes. */
 final class ProviderManager {
+	/**
+	 * Shared hardened HTTP POST helper for SMS providers (strict TLS, no redirects, configured timeout).
+	 *
+	 * @return array|\WP_Error
+	 */
+	public static function http_post( string $url, array $args = array() ) {
+		$defaults = array(
+			'timeout'     => max( 1, (int) Settings::get( 'providers.sms.timeout', 10 ) ),
+			'redirection' => 0,
+			'sslverify'   => true,
+		);
+		return wp_remote_post( $url, array_merge( $defaults, $args ) );
+	}
+
 	private static function sms_provider( $id ) {
 		switch ( (string) $id ) {
 			case 'kavenegar':

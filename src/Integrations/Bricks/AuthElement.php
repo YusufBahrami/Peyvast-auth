@@ -28,6 +28,7 @@ final class AuthElement extends \Bricks\Element {
 			'containers'        => __( 'Containers', 'peyvast-auth' ),
 			'information'       => __( 'Information', 'peyvast-auth' ),
 			'form'              => __( 'Form Fields', 'peyvast-auth' ),
+			'stay_signed_in'    => __( 'Stay signed in', 'peyvast-auth' ),
 			'primary_actions'   => __( 'Primary Actions', 'peyvast-auth' ),
 			'secondary_actions' => __( 'Secondary Actions', 'peyvast-auth' ),
 			'resend'            => __( 'Resend', 'peyvast-auth' ),
@@ -599,6 +600,126 @@ final class AuthElement extends \Bricks\Element {
 					array(
 						'property' => 'box-shadow',
 						'selector' => '.peyvast-auth-field.is-error .peyvast-auth-input:focus',
+					),
+				),
+			)
+		);
+
+		/* Stay signed in */
+		$this->control(
+			'stay_signed_in_info',
+			array(
+				'type'    => 'info',
+				'group'   => 'stay_signed_in',
+				'content' => 'Shown on the sign-in form only when Stay signed in behavior is set to "Let users choose" in Peyvast Authentication Settings.',
+			)
+		);
+		$this->text_control( 'stay_signed_in_text', 'Checkbox text', 'stay_signed_in' );
+		$this->control(
+			'stay_signed_in_align',
+			array(
+				'type'        => 'select',
+				'group'       => 'stay_signed_in',
+				'label'       => 'Alignment',
+				'options'     => array(
+					'flex-start' => 'Start',
+					'center'     => 'Center',
+					'flex-end'   => 'End',
+				),
+				'inline'      => true,
+				'reset'       => true,
+				'placeholder' => 'Default',
+				'css'         => array(
+					array(
+						'property' => 'justify-content',
+						'selector' => '.peyvast-auth-remember',
+					),
+				),
+			)
+		);
+		$this->control(
+			'stay_signed_in_gap',
+			array(
+				'type'  => 'number',
+				'group' => 'stay_signed_in',
+				'label' => 'Gap',
+				'units' => true,
+				'reset' => true,
+				'css'   => array(
+					array(
+						'property' => 'gap',
+						'selector' => '.peyvast-auth-remember__label',
+					),
+				),
+			)
+		);
+		$this->spacing( 'stay_signed_in_margin', 'Margin', 'stay_signed_in', 'margin', '.peyvast-auth-remember' );
+		$this->spacing( 'stay_signed_in_padding', 'Padding', 'stay_signed_in', 'padding', '.peyvast-auth-remember__label' );
+		$this->color( 'stay_signed_in_background', 'Background', 'stay_signed_in', 'background-color', '.peyvast-auth-remember__label' );
+		$this->control(
+			'stay_signed_in_border',
+			array(
+				'type'  => 'border',
+				'group' => 'stay_signed_in',
+				'label' => 'Border',
+				'css'   => array(
+					array(
+						'property' => 'border',
+						'selector' => '.peyvast-auth-remember__label',
+					),
+				),
+			)
+		);
+		$this->typography( 'stay_signed_in_typography', 'Label typography', 'stay_signed_in', '.peyvast-auth-remember__text' );
+		$this->separator( 'separator_stay_signed_in_box', 'Checkbox appearance', 'stay_signed_in' );
+		$this->control(
+			'stay_signed_in_box_size',
+			array(
+				'type'  => 'number',
+				'group' => 'stay_signed_in',
+				'label' => 'Checkbox size',
+				'units' => true,
+				'reset' => true,
+				'css'   => array(
+					array(
+						'property' => 'width',
+						'selector' => '.peyvast-auth-remember__box',
+					),
+					array(
+						'property' => 'height',
+						'selector' => '.peyvast-auth-remember__box',
+					),
+				),
+			)
+		);
+		$this->color( 'stay_signed_in_box_background', 'Checkbox background', 'stay_signed_in', 'background-color', '.peyvast-auth-remember__box' );
+		$this->control(
+			'stay_signed_in_box_border',
+			array(
+				'type'  => 'border',
+				'group' => 'stay_signed_in',
+				'label' => 'Checkbox border',
+				'css'   => array(
+					array(
+						'property' => 'border',
+						'selector' => '.peyvast-auth-remember__box',
+					),
+				),
+			)
+		);
+		$this->color( 'stay_signed_in_checked_background', 'Checked background', 'stay_signed_in', 'background-color', '.peyvast-auth-remember__input:checked + .peyvast-auth-remember__box' );
+		$this->color( 'stay_signed_in_checked_border_color', 'Checked border color', 'stay_signed_in', 'border-color', '.peyvast-auth-remember__input:checked + .peyvast-auth-remember__box' );
+		$this->color( 'stay_signed_in_check_color', 'Checkmark color', 'stay_signed_in', 'color', '.peyvast-auth-remember__input:checked + .peyvast-auth-remember__box' );
+		$this->control(
+			'stay_signed_in_box_shadow',
+			array(
+				'type'  => 'box-shadow',
+				'group' => 'stay_signed_in',
+				'label' => 'Focus box shadow',
+				'css'   => array(
+					array(
+						'property' => 'box-shadow',
+						'selector' => '.peyvast-auth-remember__input:focus-visible + .peyvast-auth-remember__box',
 					),
 				),
 			)
@@ -1193,7 +1314,7 @@ final class AuthElement extends \Bricks\Element {
 		);
 	}
 
-	private static function render_identifier_stage( string $id, string $label, string $placeholder, string $continue_text, string $continue_icon, bool $show_password, array $attrs, bool $google_enabled, string $google_text, array $button_options = array() ): array {
+	private static function render_identifier_stage( string $id, string $label, string $placeholder, string $continue_text, string $continue_icon, bool $show_password, array $attrs, bool $google_enabled, string $google_text, array $button_options = array(), string $remember_html = '' ): array {
 		$field         = AuthenticationCapabilities::field( 'otp_login' );
 		$email_enabled = in_array( 'email', $field['identifiers'], true );
 		$ia            = array(
@@ -1202,7 +1323,7 @@ final class AuthElement extends \Bricks\Element {
 			'autocomplete' => $field['autocomplete'],
 		);
 		$input         = '<input id="' . esc_attr( $id ) . '" class="peyvast-auth-input" type="' . esc_attr( $ia['type'] ) . '" name="identifier" data-identifier' . ( $ia['autocomplete'] !== '' ? ' autocomplete="' . esc_attr( $ia['autocomplete'] ) . '"' : '' ) . ' inputmode="' . esc_attr( $ia['inputmode'] ) . '" dir="rtl"' . ( $placeholder !== '' ? ' placeholder="' . esc_attr( $placeholder ) . '"' : '' ) . ' aria-invalid="false">';
-		$content       = self::render_field( $label, $input );
+		$content       = self::render_field( $label, $input ) . $remember_html;
 		$secondary     = '';
 		if ( $show_password ) {
 			$secondary .= self::render_secondary_button( 'password_link', self::attr( $attrs, 'password_link_text', self::t( 'password_method' ) ), 'show-password', $attrs, $button_options['password_link'] ?? array() );
@@ -1220,7 +1341,7 @@ final class AuthElement extends \Bricks\Element {
 		);
 	}
 
-	private static function render_password_stage( string $identifier_id, string $password_id, bool $email_enabled, string $identifier_placeholder, string $password_placeholder, string $login_text, string $login_icon, string $forgot_text, bool $reset_enabled, array $attrs, array $button_options = array() ): array {
+	private static function render_password_stage( string $identifier_id, string $password_id, bool $email_enabled, string $identifier_placeholder, string $password_placeholder, string $login_text, string $login_icon, string $forgot_text, bool $reset_enabled, array $attrs, array $button_options = array(), string $remember_html = '' ): array {
 		$field                     = AuthenticationCapabilities::field( 'password_login' );
 		$label                     = $field['label'];
 		$password_identifier_label = AuthenticationCapabilities::apply_method_placeholders( self::attr( $attrs, 'password_identifier_label', $label ), 'password_login' );
@@ -1231,7 +1352,7 @@ final class AuthElement extends \Bricks\Element {
 			'autocomplete' => $field['autocomplete'],
 		);
 		$content                   = self::render_field( $password_identifier_label, '<input id="' . esc_attr( $identifier_id ) . '" class="peyvast-auth-input" type="' . esc_attr( $ia['type'] ) . '" name="password_identifier" data-password-identifier' . ( $ia['autocomplete'] !== '' ? ' autocomplete="' . esc_attr( $ia['autocomplete'] ) . '"' : '' ) . ' inputmode="' . esc_attr( $ia['inputmode'] ) . '" dir="rtl" placeholder="' . esc_attr( $identifier_placeholder ) . '" aria-invalid="false">' );
-		$content                  .= self::render_field( $password_label, '<input id="' . esc_attr( $password_id ) . '" class="peyvast-auth-input" type="password" name="login_password" data-login-password autocomplete="current-password" placeholder="' . esc_attr( $password_placeholder ) . '" aria-invalid="false">' );
+		$content                  .= self::render_field( $password_label, '<input id="' . esc_attr( $password_id ) . '" class="peyvast-auth-input" type="password" name="login_password" data-login-password autocomplete="current-password" placeholder="' . esc_attr( $password_placeholder ) . '" aria-invalid="false">' ) . $remember_html;
 		$actions                   = self::render_action_button( 'password-login', $login_text, $login_icon, 'submit', 'peyvast-auth-button', $attrs, $button_options['password-login'] ?? array() );
 		if ( $reset_enabled ) {
 			$actions .= '<div class="peyvast-auth-stage__secondary-actions" data-peyvast-auth-secondary-actions>' . self::render_secondary_button( 'forgot_link', $forgot_text, 'show-forgot', $attrs, $button_options['forgot_link'] ?? array() ) . '</div>';
@@ -1481,6 +1602,11 @@ final class AuthElement extends \Bricks\Element {
 		if ( $password_forgot_text === '' ) {
 			$password_forgot_text = $state['texts']['forgot'];
 		}
+		$stay_visible       = ! empty( $state['stay_signed_in']['visible'] );
+		$stay_checked       = ! empty( $state['stay_signed_in']['default_checked'] );
+		$stay_text          = (string) ( $state['texts']['stay_signed_in'] ?? '' );
+		$remember_phone     = $stay_visible ? AuthState::render_remember_field( $state['ids']['stay_signed_in_phone'], $stay_text, $stay_checked ) : '';
+		$remember_password  = $stay_visible ? AuthState::render_remember_field( $state['ids']['stay_signed_in_password'], $stay_text, $stay_checked ) : '';
 		$stages['phone']    = self::render_identifier_stage(
 			$state['ids']['identifier'],
 			$state['labels']['identifier'],
@@ -1491,7 +1617,8 @@ final class AuthElement extends \Bricks\Element {
 			$attrs,
 			$state['google_enabled'],
 			$state['texts']['google'],
-			$button_options
+			$button_options,
+			$remember_phone
 		);
 		$stages['password'] = self::render_password_stage(
 			$state['ids']['password_identifier'],
@@ -1504,7 +1631,8 @@ final class AuthElement extends \Bricks\Element {
 			$password_forgot_text,
 			$state['reset_enabled'],
 			$attrs,
-			$button_options
+			$button_options,
+			$remember_password
 		);
 		$stages['otp']      = self::render_otp_stage( $state['otp_length'], $state['texts']['resend'], $state['texts']['verify'], $state['icons']['verify'], $state['ids']['instance'], $attrs, $button_options );
 		$stages['register'] = self::render_register_stage(

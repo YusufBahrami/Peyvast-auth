@@ -46,10 +46,11 @@ foreach ( array(
 foreach ( array(
 	'peyvast_auth_google_jwks',
 	'peyvast_auth_phone_meta_keys',
+	'peyvast_auth_scheduler_checked',
 ) as $transient ) {
 	delete_transient( $transient );
 }
-$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE '_transient_peyvast_auth_google_nonce_%' OR option_name LIKE '_transient_timeout_peyvast_auth_google_nonce_%'" );
+$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE '_transient_peyvast_auth_google_nonce_%' OR option_name LIKE '_transient_timeout_peyvast_auth_google_nonce_%' OR option_name LIKE '_transient_peyvast_auth_dl_%' OR option_name LIKE '_transient_timeout_peyvast_auth_dl_%'" );
 
 
 $tables = array(

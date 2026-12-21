@@ -2,8 +2,10 @@
 namespace Peyvast\Auth\Integrations\Bricks;
 
 use Peyvast\Auth\Core\Config\Settings;
+use Peyvast\Auth\Core\Plugin;
 use Peyvast\Auth\Domain\Phone\PhoneNumber;
 use Peyvast\Auth\Infrastructure\Logging\Logger;
+use Peyvast\Auth\Infrastructure\WordPress\Redirects;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -98,6 +100,16 @@ final class Integration {
 			'label' => __( 'User mobile number', 'peyvast-auth' ),
 			'group' => __( 'Peyvast Authentication', 'peyvast-auth' ),
 		);
+		$tags[] = array(
+			'name'  => '{peyvast_auth_current_url}',
+			'label' => __( 'Current page URL', 'peyvast-auth' ),
+			'group' => __( 'Peyvast Authentication', 'peyvast-auth' ),
+		);
+		$tags[] = array(
+			'name'  => '{peyvast_auth_logout_url}',
+			'label' => __( 'Logout URL', 'peyvast-auth' ),
+			'group' => __( 'Peyvast Authentication', 'peyvast-auth' ),
+		);
 
 		return $tags;
 	}
@@ -107,35 +119,78 @@ final class Integration {
 			return $tag;
 		}
 
-		$name = trim( str_replace( array( '{', '}' ), '', $tag ) );
+		$name  = trim( str_replace( array( '{', '}' ), '', $tag ) );
+		$parts = explode( ':', $name, 2 );
+		$base  = trim( $parts[0] );
+		$arg   = isset( $parts[1] ) ? trim( $parts[1] ) : '';
 
-		if ( 'peyvast_auth_user_phone' !== $name ) {
-			return $tag;
+		if ( 'peyvast_auth_logout_url' === $base ) {
+			return self::logout_url_value( $arg, (string) $context );
 		}
 
-		$value = self::user_phone_value();
+		if ( 'peyvast_auth_current_url' === $base ) {
+			$value = self::current_page_url_value();
+		} elseif ( 'peyvast_auth_user_phone' === $base ) {
+			$value = self::user_phone_value();
+		} else {
+			return $tag;
+		}
 
 		return 'textarea' === $context ? $value : esc_html( $value );
 	}
 
 	public static function render_content( $content, $post = null, $context = 'text' ) {
-		$tag = '{peyvast_auth_user_phone}';
+		$phone_tag  = '{peyvast_auth_user_phone}';
+		$url_tag    = '{peyvast_auth_current_url}';
+		$has_logout = is_string( $content ) && false !== strpos( $content, '{peyvast_auth_logout_url' );
 
 		if (
 			! self::enabled()
 			|| ! is_string( $content )
-			|| false === strpos( $content, $tag )
+			|| ( false === strpos( $content, $phone_tag ) && false === strpos( $content, $url_tag ) && ! $has_logout )
 		) {
 			return $content;
 		}
 
-		$value = self::user_phone_value();
+		$search      = array();
+		$replacement = array();
 
-		if ( 'textarea' !== $context ) {
-			$value = esc_html( $value );
+		if ( false !== strpos( $content, $phone_tag ) ) {
+			$search[]      = $phone_tag;
+			$replacement[] = self::user_phone_value();
 		}
 
-		return str_replace( $tag, $value, $content );
+		if ( false !== strpos( $content, $url_tag ) ) {
+			$search[]      = $url_tag;
+			$replacement[] = self::current_page_url_value();
+		}
+
+		if ( $search ) {
+			if ( 'textarea' !== $context ) {
+				$replacement = array_map( 'esc_html', $replacement );
+			}
+			$content = str_replace( $search, $replacement, $content );
+		}
+
+		if ( $has_logout ) {
+			$content = (string) preg_replace_callback(
+				'/\{peyvast_auth_logout_url(?::([^}]*))?\}/',
+				static function ( array $matches ) use ( $context ): string {
+					return self::logout_url_value( trim( (string) ( $matches[1] ?? '' ) ), (string) $context );
+				},
+				$content
+			);
+		}
+
+		return $content;
+	}
+
+	private static function logout_url_value( string $redirect, string $context ): string {
+		$url = Plugin::logout_url( $redirect );
+		if ( '' === $url ) {
+			return '';
+		}
+		return ( 'link' === $context || 'textarea' === $context ) ? $url : esc_url( $url );
 	}
 
 	private static function user_phone_value(): string {
@@ -152,5 +207,9 @@ final class Integration {
 		}
 
 		return PhoneNumber::storage_value( $stored, 'leading_zero' );
+	}
+
+	private static function current_page_url_value(): string {
+		return Redirects::current_url();
 	}
 }

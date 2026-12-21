@@ -12,6 +12,7 @@ use Peyvast\Auth\Domain\Security\Guard;
 use Peyvast\Auth\Infrastructure\Persistence\OtpChallengeStore;
 use Peyvast\Auth\Core\Config\Settings;
 use Peyvast\Auth\Domain\Authentication\AuthenticationCapabilities;
+use Peyvast\Auth\Infrastructure\WordPress\DataLayer;
 use Peyvast\Auth\Infrastructure\WordPress\GuestSession;
 
 defined( 'ABSPATH' ) || exit;
@@ -40,6 +41,14 @@ final class AuthController {
 			'registration' => new RegistrationService( $identities, $session ),
 			'google'       => new GoogleAuthenticationService( $identities, $session ),
 		);
+	}
+	private static function session_success( string $redirect, bool $logout = false, array $extra = array() ): \WP_REST_Response {
+		$payload = array_merge( $extra, array( 'redirect' => $redirect ) );
+		$dl      = $logout ? DataLayer::logout_payload() : DataLayer::current_user_payload();
+		if ( $dl !== array() ) {
+			$payload['datalayer'] = $dl;
+		}
+		return RestResponse::success( $payload );
 	}
 	private static function enabled(): ?\WP_REST_Response {
 		return Settings::get( 'general.enabled', true ) ? null : RestResponse::error( 'auth_disabled', __( 'Authentication is currently unavailable. Please try again later.', 'peyvast-auth' ), 503 );
@@ -140,8 +149,30 @@ final class AuthController {
 		if ( $challenge === '' || $code === '' ) {
 			return RestResponse::error( 'required', __( 'Please enter the complete verification code.', 'peyvast-auth' ), 400, array( 'field' => 'otp' ) );
 		}
-		$result = self::services()['otp']->verify( $challenge, $code );
-		return is_wp_error( $result ) ? RestResponse::from_wp_error( $result, 400, in_array( $result->get_error_code(), array( 'invalid_otp', 'otp_expired', 'otp_used', 'required' ), true ) ? array( 'field' => 'otp' ) : array() ) : RestResponse::success( $result );
+		$complete_login = filter_var( $request->get_param( 'complete_login' ), FILTER_VALIDATE_BOOLEAN );
+		$result         = self::services()['otp']->verify( $challenge, $code, $complete_login );
+		if ( is_wp_error( $result ) ) {
+			return RestResponse::from_wp_error( $result, 400, in_array( $result->get_error_code(), array( 'invalid_otp', 'otp_expired', 'otp_used', 'required' ), true ) ? array( 'field' => 'otp' ) : array() );
+		}
+		if ( $complete_login && ! empty( $result['consumed'] ) ) {
+			$remember = filter_var( $request->get_param( 'remember' ), FILTER_VALIDATE_BOOLEAN );
+			$login    = self::services()['session']->complete_verified_login( (int) $result['user_id'], (string) $result['identifier_type'], $remember );
+			if ( is_wp_error( $login ) ) {
+				return RestResponse::from_wp_error( $login );
+			}
+			return self::session_success(
+				self::services()['session']->redirect( self::input( $request, 'return_to' ) ),
+				false,
+				array(
+					'logged_in'       => true,
+					'user_exists'     => true,
+					'next_stage'      => 'login',
+					'purpose'         => 'otp_login',
+					'identifier_type' => (string) $result['identifier_type'],
+				)
+			);
+		}
+		return RestResponse::success( $result );
 	}
 	public static function otp_login( \WP_REST_Request $request ) {
 		if ( $response = RestResponse::require_nonce( $request, 'peyvast_auth' ) ) {
@@ -152,7 +183,7 @@ final class AuthController {
 		}
 		$remember = filter_var( $request->get_param( 'remember' ), FILTER_VALIDATE_BOOLEAN );
 		$result = self::services()['session']->consume_otp_login( self::input( $request, 'verification_token' ), $remember );
-		return is_wp_error( $result ) ? RestResponse::from_wp_error( $result ) : RestResponse::success( array( 'redirect' => self::services()['session']->redirect( self::input( $request, 'return_to' ) ) ) );
+		return is_wp_error( $result ) ? RestResponse::from_wp_error( $result ) : self::session_success( self::services()['session']->redirect( self::input( $request, 'return_to' ) ) );
 	}
 	public static function register( \WP_REST_Request $request ) {
 		if ( $response = RestResponse::require_nonce( $request, 'peyvast_auth' ) ) {
@@ -172,14 +203,15 @@ final class AuthController {
 			'email'     => sanitize_email( self::input( $request, 'email' ) ),
 			'password'  => self::password( $request, 'password' ),
 		);
-		$result = self::services()['registration']->execute( $data, $phone, self::input( $request, 'verification_token' ) );
+		$remember = filter_var( $request->get_param( 'remember' ), FILTER_VALIDATE_BOOLEAN );
+		$result = self::services()['registration']->execute( $data, $phone, self::input( $request, 'verification_token' ), $remember );
 		if ( is_wp_error( $result ) ) {
 			$error = $result->get_error_data( $result->get_error_code() );
 			$field = is_array( $error ) ? ( $error['field'] ?? '' ) : '';
 			if ( ! $field && $result->get_error_code() === 'weak_password' ) {
 				$field = 'password';
 			} return RestResponse::from_wp_error( $result, 400, $field ? array( 'field' => $field ) : array() ); }
-		return RestResponse::success( array( 'redirect' => self::services()['session']->redirect( self::input( $request, 'return_to' ) ) ) );
+		return self::session_success( self::services()['session']->redirect( self::input( $request, 'return_to' ) ) );
 	}
 	public static function password_login( \WP_REST_Request $request ) {
 		if ( $response = RestResponse::require_nonce( $request, 'peyvast_auth' ) ) {
@@ -189,7 +221,7 @@ final class AuthController {
 			return $response;
 		}
 		$result = self::services()['password']->login( self::input( $request, 'identifier' ), self::password( $request, 'password' ), filter_var( $request->get_param( 'remember' ), FILTER_VALIDATE_BOOLEAN ) );
-		return is_wp_error( $result ) ? RestResponse::from_wp_error( $result ) : RestResponse::success( array( 'redirect' => self::services()['session']->redirect( self::input( $request, 'return_to' ) ) ) );
+		return is_wp_error( $result ) ? RestResponse::from_wp_error( $result ) : self::session_success( self::services()['session']->redirect( self::input( $request, 'return_to' ) ) );
 	}
 	public static function reset_password( \WP_REST_Request $request ) {
 		if ( $response = RestResponse::require_nonce( $request, 'peyvast_auth' ) ) {
@@ -235,7 +267,7 @@ final class AuthController {
 			filter_var( $request->get_param( 'remember' ), FILTER_VALIDATE_BOOLEAN ),
 			self::input( $request, 'google_nonce' )
 		);
-		return is_wp_error( $result ) ? RestResponse::from_wp_error( $result ) : RestResponse::success( array( 'redirect' => self::services()['session']->redirect( self::input( $request, 'return_to' ) ) ) );
+		return is_wp_error( $result ) ? RestResponse::from_wp_error( $result ) : self::session_success( self::services()['session']->redirect( self::input( $request, 'return_to' ) ) );
 	}
 	public static function logout( \WP_REST_Request $request ) {
 		if ( $response = RestResponse::require_nonce( $request, 'peyvast_auth' ) ) {
@@ -244,5 +276,5 @@ final class AuthController {
 			return $response;
 		} if ( is_user_logged_in() ) {
 			wp_logout();
-		} GuestSession::rotate(); return RestResponse::success( array( 'redirect' => home_url( '/' ) ) ); }
+		} GuestSession::rotate(); return self::session_success( home_url( '/' ), true ); }
 }

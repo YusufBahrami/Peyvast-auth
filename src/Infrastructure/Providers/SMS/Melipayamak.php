@@ -28,14 +28,22 @@ final class Melipayamak implements ProviderInterface {
 		$data      = array();
 
 		try {
-			@ini_set( 'soap.wsdl_cache_enabled', '0' );
-			$client = new \SoapClient(
+			$timeout = max( 1, (int) Settings::get( 'providers.sms.timeout', 10 ) );
+			$context = stream_context_create(
+				array(
+					'http' => array( 'timeout' => $timeout ),
+					'ssl'  => array( 'verify_peer' => true, 'verify_peer_name' => true ),
+				)
+			);
+			$client  = new \SoapClient(
 				$wsdl,
 				array(
 					'encoding'           => 'UTF-8',
 					'exceptions'         => true,
 					'trace'              => true,
-					'connection_timeout' => (int) Settings::get( 'providers.sms.timeout', 10 ),
+					'connection_timeout' => $timeout,
+					'cache_wsdl'         => defined( 'WSDL_CACHE_DISK' ) ? WSDL_CACHE_DISK : 1,
+					'stream_context'     => $context,
 				)
 			);
 

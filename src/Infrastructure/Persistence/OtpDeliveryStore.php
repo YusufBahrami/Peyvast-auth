@@ -149,14 +149,16 @@ final class OtpDeliveryStore {
 			return;
 		}
 		global $wpdb;
-		$cutoff = gmdate( 'Y-m-d H:i:s', time() - DAY_IN_SECONDS );
+		$cutoff = gmdate( 'Y-m-d H:i:s', time() - HOUR_IN_SECONDS );
 		$now    = gmdate( 'Y-m-d H:i:s' );
-		for ( $i = 0; $i < 20; $i++ ) {
+		$table  = self::table();
+		for ( $i = 0; $i < 25; $i++ ) {
 			$deleted = $wpdb->query(
 				$wpdb->prepare(
-					'DELETE FROM ' . self::table() . ' WHERE updated_at < %s AND challenge_id NOT IN (
-						SELECT challenge_id FROM ' . PEYVAST_AUTH_OTP_TABLE . '
-						WHERE consumed_at IS NULL AND verified_at IS NULL AND expires_at > %s
+					'DELETE FROM ' . $table . ' WHERE updated_at < %s AND NOT EXISTS (
+						SELECT 1 FROM ' . PEYVAST_AUTH_OTP_TABLE . ' o
+						WHERE o.challenge_id = ' . $table . '.challenge_id
+						AND o.consumed_at IS NULL AND o.verified_at IS NULL AND o.expires_at > %s
 					) LIMIT 200',
 					$cutoff,
 					$now

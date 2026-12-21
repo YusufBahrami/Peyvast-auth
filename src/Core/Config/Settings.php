@@ -65,6 +65,11 @@ final class Settings {
 					'email'                => true,
 					'email_copy_for_phone' => false,
 				),
+				'stay_signed_in'      => array(
+					'mode'            => 'always',
+					'default_checked' => true,
+					'duration_days'   => 30,
+				),
 			),
 			'otp'            => array(
 				'length'             => 6,
@@ -182,6 +187,14 @@ final class Settings {
 			'google'         => array(
 				'enabled'   => false,
 				'client_id' => '',
+			),
+			'datalayer'      => array(
+				'enabled'         => false,
+				'push_user_id'    => true,
+				'user_id_storage' => 'both',
+				'push_login'      => true,
+				'push_sign_up'    => true,
+				'event_timing'    => 'immediate',
 			),
 
 		);
@@ -385,6 +398,11 @@ final class Settings {
 		unset( $o['authentication']['password_reset']['user_login'] );
 		$o['authentication']['password_reset']['email_copy_for_phone'] = $o['authentication']['password_reset']['phone'] && $o['authentication']['password_reset']['email'] && ! empty( $in['authentication']['password_reset']['email_copy_for_phone'] );
 
+		$stay_input = is_array( $in['authentication']['stay_signed_in'] ?? null ) ? $in['authentication']['stay_signed_in'] : array();
+		$o['authentication']['stay_signed_in']['mode']            = self::allowed( $stay_input['mode'] ?? '', array( 'always', 'user_choice', 'never' ), 'always' );
+		$o['authentication']['stay_signed_in']['default_checked'] = ! empty( $stay_input['default_checked'] );
+		$o['authentication']['stay_signed_in']['duration_days']   = max( 1, min( 365, absint( $stay_input['duration_days'] ?? $d['authentication']['stay_signed_in']['duration_days'] ) ) );
+
 		$submitted_otp_length = absint( $in['otp']['length'] ?? $d['otp']['length'] );
 		$o['otp']['length'] = in_array( $submitted_otp_length, array( 4, 5, 6, 7, 8 ), true ) ? $submitted_otp_length : 6;
 		$o['otp']['resend_cooldown']    = max( 10, min( 3600, absint( $in['otp']['resend_cooldown'] ?? 120 ) ) );
@@ -511,6 +529,14 @@ final class Settings {
 
 		$o['google']['enabled']   = ! empty( $in['google']['enabled'] );
 		$o['google']['client_id'] = sanitize_text_field( $in['google']['client_id'] ?? '' );
+
+		$dl_input                              = is_array( $in['datalayer'] ?? null ) ? $in['datalayer'] : array();
+		$o['datalayer']['enabled']             = ! empty( $dl_input['enabled'] );
+		$o['datalayer']['push_user_id']        = ! empty( $dl_input['push_user_id'] );
+		$o['datalayer']['user_id_storage']     = self::allowed( $dl_input['user_id_storage'] ?? '', array( 'both', 'cookie', 'local_storage' ), 'both' );
+		$o['datalayer']['push_login']          = ! empty( $dl_input['push_login'] );
+		$o['datalayer']['push_sign_up']        = ! empty( $dl_input['push_sign_up'] );
+		$o['datalayer']['event_timing']        = self::allowed( $dl_input['event_timing'] ?? '', array( 'immediate', 'after_redirect' ), 'immediate' );
 
 		$result = self::merge( $d, $o );
 		unset( $result['authentication']['password_reset']['user_login'], $result['authentication']['password_reset']['email_only'] );

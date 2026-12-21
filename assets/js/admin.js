@@ -141,7 +141,8 @@
         const field = attr(wrapper, "peyvast-auth-condition-field");
         const expected = attr(wrapper, "peyvast-auth-condition-value");
         const control = $(`[name="${escapeSelector(field)}"]`);
-        wrapper.hidden = readControlValue(control) !== expected;
+        const expectedValues = expected.split(",");
+        wrapper.hidden = !expectedValues.includes(readControlValue(control));
       });
     };
     $$('[name^="peyvast_auth_settings["]').forEach((control) => {

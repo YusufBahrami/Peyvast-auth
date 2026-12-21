@@ -38,6 +38,18 @@
 .peyvast-auth-admin textarea {
   font: inherit;
 }
+.peyvast-auth-admin .wp-header-end {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  height: 0;
+  visibility: hidden;
+}
+.peyvast-auth-admin > .notice,
+.peyvast-auth-admin > .updated,
+.peyvast-auth-admin > .error {
+  margin: 0 0 16px;
+}
 .peyvast-auth-admin__header {
   display: flex;
   justify-content: space-between;
@@ -1437,6 +1449,40 @@ textarea.peyvast-auth-textarea:focus {
 }
 .peyvast-auth-migration-tool .peyvast-auth-button {
   flex: 0 0 auto;
+}
+.peyvast-auth-migration-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+.peyvast-auth-migration-pause-group {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.peyvast-auth-migration-pause-group[hidden],
+.peyvast-auth-migration-actions [hidden] {
+  display: none !important;
+}
+.peyvast-auth-migration-pause-duration {
+  width: 78px !important;
+  min-width: 78px;
+}
+.peyvast-auth-migration-pause-unit {
+  width: auto !important;
+  min-width: 112px;
+}
+.peyvast-auth-button--danger {
+  border-color: #fecdca;
+  background: var(--peyvast-auth-danger-soft);
+  color: var(--peyvast-auth-danger);
+}
+.peyvast-auth-button--danger:hover:not(:disabled) {
+  background: #fee4e2;
+  border-color: #fda29b;
 }
 .peyvast-auth-migration-ack {
   white-space: nowrap;

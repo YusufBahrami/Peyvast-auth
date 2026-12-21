@@ -6,6 +6,7 @@ use Peyvast\Auth\Application\Authentication\GoogleAuthenticationService;
 use Peyvast\Auth\Core\Config\Settings;
 use Peyvast\Auth\Domain\Authentication\AuthenticationCapabilities;
 use Peyvast\Auth\Infrastructure\WordPress\GuestSession;
+use Peyvast\Auth\Infrastructure\WordPress\Redirects;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -51,21 +52,13 @@ final class AuthState {
 			'password_method' => __( 'Continue with password', 'peyvast-auth' ),
 			'google'          => __( 'Continue with Google', 'peyvast-auth' ),
 			'back'            => __( 'Back', 'peyvast-auth' ),
+			'stay_signed_in'  => __( 'Stay signed in', 'peyvast-auth' ),
 		);
 		return $map[ $key ] ?? '';
 	}
 
 	private static function redirect_context(): string {
-		if ( is_admin() || wp_doing_ajax() || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) ) {
-			return '';
-		}
-		if ( function_exists( 'bricks_is_builder' ) && bricks_is_builder() ) {
-			return '';
-		}
-		if ( function_exists( 'bricks_is_builder_iframe' ) && bricks_is_builder_iframe() ) {
-			return '';
-		}
-		if ( function_exists( 'wp_is_json_request' ) && wp_is_json_request() ) {
+		if ( ! Redirects::is_public_frontend_request() ) {
 			return '';
 		}
 
@@ -85,6 +78,7 @@ final class AuthState {
 		}
 
 		foreach ( $candidates as $candidate ) {
+			$candidate = remove_query_arg( 'peyvast_auth_refresh', $candidate );
 			$validated = wp_validate_redirect( $candidate, '' );
 			if ( ! $validated ) {
 				continue;
@@ -198,6 +192,19 @@ final class AuthState {
 		return self::safe_icon( $icon );
 	}
 
+	/** Render the neutral "Stay signed in" checkbox markup shared across builders. */
+	public static function render_remember_field( string $id, string $text, bool $checked ): string {
+		return '<div class="peyvast-auth-remember" data-peyvast-auth-remember-wrap>'
+			. '<label class="peyvast-auth-remember__label" for="' . esc_attr( $id ) . '">'
+			. '<input id="' . esc_attr( $id ) . '" class="peyvast-auth-remember__input" type="checkbox" name="remember" value="1" data-remember' . ( $checked ? ' checked="checked"' : '' ) . '>'
+			. '<span class="peyvast-auth-remember__box" aria-hidden="true">'
+			. '<svg viewBox="0 0 12 10" fill="none" aria-hidden="true"><path d="M1.5 5.2L4.5 8.2L10.5 1.8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+			. '</span>'
+			. '<span class="peyvast-auth-remember__text">' . esc_html( $text ) . '</span>'
+			. '</label>'
+			. '</div>';
+	}
+
 
 	private static function icon_value( array $attrs, string $key ) {
 		return array_key_exists( $key, $attrs ) ? $attrs[ $key ] : '';
@@ -241,6 +248,10 @@ final class AuthState {
 		$password_email           = ! empty( $settings['authentication']['password_login']['email'] );
 		$reset_enabled            = ! empty( $settings['authentication']['password_reset']['enabled'] );
 		$google_enabled           = ! empty( $settings['google']['enabled'] ) && (string) ( $settings['google']['client_id'] ?? '' ) !== '';
+		$stay_settings            = is_array( $settings['authentication']['stay_signed_in'] ?? null ) ? $settings['authentication']['stay_signed_in'] : array();
+		$stay_mode                = (string) ( $stay_settings['mode'] ?? 'always' );
+		$stay_visible             = $stay_mode === 'user_choice';
+		$stay_default_checked     = $stay_mode === 'always' ? true : ( $stay_visible ? ! empty( $stay_settings['default_checked'] ) : false );
 		$identifier_field         = AuthenticationCapabilities::field( 'otp_login', $settings );
 		$identifier_email_enabled = $otp_login_email;
 
@@ -301,6 +312,9 @@ final class AuthState {
 		GuestSession::ensure();
 		$nonce                  = wp_create_nonce( 'peyvast_auth' );
 		$preview_stage          = sanitize_key( (string) ( $attrs['__peyvast_preview_stage'] ?? '' ) );
+		if ( $preview_stage === '' && Redirects::is_public_frontend_request() ) {
+			Redirects::prevent_caching();
+		}
 		$active_stage           = in_array( $preview_stage, array( 'phone', 'password', 'otp', 'register', 'forgot', 'reset' ), true ) ? $preview_stage : 'phone';
 		$return_to              = self::redirect_context();
 		$form_id                = 'peyvast-auth-form-' . $id;
@@ -313,16 +327,21 @@ final class AuthState {
 		$password_login_id      = 'peyvast-auth-login-password-' . $id;
 		$forgot_id              = 'peyvast-auth-forgot-id-' . $id;
 		$new_password_id        = 'peyvast-auth-new-password-' . $id;
+		$stay_signed_in_ids     = array(
+			'phone'    => 'peyvast-auth-remember-phone-' . $id,
+			'password' => 'peyvast-auth-remember-password-' . $id,
+		);
 
 		$texts = array(
-			'continue' => self::attr( $attrs, 'continue_text', self::t( 'continue' ) ),
-			'verify'   => self::attr( $attrs, 'verify_text', self::t( 'verify' ) ),
-			'login'    => self::attr( $attrs, 'login_text', self::t( 'login' ) ),
-			'register' => self::attr( $attrs, 'register_text', self::t( 'register' ) ),
-			'forgot'   => self::attr( $attrs, 'forgot_text', self::t( 'forgot' ) ),
-			'forgot_send' => self::attr( $attrs, 'forgot_send_text', self::attr( $attrs, 'forgot_text', self::t( 'continue' ) ) ),
-			'resend'   => self::attr( $attrs, 'resend_text', self::t( 'resend' ) ),
-			'google'   => self::attr( $attrs, 'google_text', self::t( 'google' ) ),
+			'continue'       => self::attr( $attrs, 'continue_text', self::t( 'continue' ) ),
+			'verify'         => self::attr( $attrs, 'verify_text', self::t( 'verify' ) ),
+			'login'          => self::attr( $attrs, 'login_text', self::t( 'login' ) ),
+			'register'       => self::attr( $attrs, 'register_text', self::t( 'register' ) ),
+			'forgot'         => self::attr( $attrs, 'forgot_text', self::t( 'forgot' ) ),
+			'forgot_send'    => self::attr( $attrs, 'forgot_send_text', self::attr( $attrs, 'forgot_text', self::t( 'continue' ) ) ),
+			'resend'         => self::attr( $attrs, 'resend_text', self::t( 'resend' ) ),
+			'google'         => self::attr( $attrs, 'google_text', self::t( 'google' ) ),
+			'stay_signed_in' => self::attr( $attrs, 'stay_signed_in_text', self::t( 'stay_signed_in' ) ),
 		);
 		$icons = array();
 		foreach ( array( 'continue', 'verify', 'login', 'register', 'forgot', 'google', 'reset_password' ) as $action ) {
@@ -403,6 +422,11 @@ final class AuthState {
 			'google_enabled'              => $google_enabled,
 			'google_client_id'            => (string) ( $settings['google']['client_id'] ?? '' ),
 			'google_nonce'                => $google_enabled ? GoogleAuthenticationService::issue_nonce() : '',
+			'stay_signed_in'              => array(
+				'mode'            => $stay_mode,
+				'visible'         => $stay_visible,
+				'default_checked' => $stay_default_checked,
+			),
 			'site_name'                   => $server_site_name,
 			'registration_fields'         => array(
 				'first_name' => array(
@@ -482,17 +506,24 @@ final class AuthState {
 				'new_password'        => $new_password_placeholder,
 			),
 			'ids'                      => array(
-				'identifier'          => $identifier_id,
-				'password_identifier' => $password_identifier_id,
-				'password_login'      => $password_login_id,
-				'first_name'          => $first_name_id,
-				'last_name'           => $last_name_id,
-				'email'               => $email_id,
-				'password'            => $password_id,
-				'forgot'              => $forgot_id,
-				'new_password'        => $new_password_id,
-				'instance'            => $id,
-				'form'                => $form_id,
+				'identifier'               => $identifier_id,
+				'password_identifier'      => $password_identifier_id,
+				'password_login'           => $password_login_id,
+				'first_name'               => $first_name_id,
+				'last_name'                => $last_name_id,
+				'email'                    => $email_id,
+				'password'                 => $password_id,
+				'forgot'                   => $forgot_id,
+				'new_password'             => $new_password_id,
+				'stay_signed_in_phone'     => $stay_signed_in_ids['phone'],
+				'stay_signed_in_password'  => $stay_signed_in_ids['password'],
+				'instance'                 => $id,
+				'form'                     => $form_id,
+			),
+			'stay_signed_in'           => array(
+				'mode'            => $stay_mode,
+				'visible'         => $stay_visible,
+				'default_checked' => $stay_default_checked,
 			),
 			'texts'                    => $texts,
 			'icons'                    => $icons,
