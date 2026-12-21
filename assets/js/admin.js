@@ -153,20 +153,19 @@
   }
 
   function initProviderPicker() {
-    const buttons = $$("[data-peyvast-auth-provider-select]");
     const panels = $$("[data-peyvast-auth-provider-panel]");
-    const value = $("[data-peyvast-auth-provider-value]");
-    if (!buttons.length || !value) return;
+    const select = $("[data-peyvast-auth-provider-value]");
+    const description = $("[data-peyvast-auth-provider-description]");
+    if (!select) return;
     const activate = (provider, markDirty = true) => {
-      value.value = provider || "none";
-      buttons.forEach((button) => {
-        const active =
-          attr(button, "peyvast-auth-provider-select") === value.value;
-        button.classList.toggle("is-active", active);
-        button.setAttribute("aria-pressed", active ? "true" : "false");
-      });
+      const current = provider || "none";
+      if (select.value !== current) select.value = current;
+      const selectedOption = select.options?.[select.selectedIndex] || null;
+      if (description && selectedOption) {
+        description.textContent = selectedOption.dataset.description || "";
+      }
       panels.forEach((panel) => {
-        const active = attr(panel, "peyvast-auth-provider-panel") === value.value;
+        const active = attr(panel, "peyvast-auth-provider-panel") === current;
         panel.classList.toggle("is-active", active);
         panel.hidden = !active;
         $$("input,select,textarea", panel).forEach((control) => {
@@ -175,12 +174,8 @@
       });
       if (markDirty) setDirty(true);
     };
-    buttons.forEach((button) =>
-      button.addEventListener("click", () =>
-        activate(attr(button, "peyvast-auth-provider-select")),
-      ),
-    );
-    activate(value.value || "none", false);
+    select.addEventListener("change", () => activate(select.value));
+    activate(select.value || "none", false);
   }
 
   function markFormDirty() {

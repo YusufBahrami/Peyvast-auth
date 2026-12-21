@@ -2090,6 +2090,15 @@
       ],
       "user_id storage target": [
         "محل ذخیره user_id"
+      ],
+      "Active SMS provider": [
+        "ارائه‌دهنده پیامک فعال"
+      ],
+      "Use +983000505 as sender or number provided from your panel": [
+        "از +983000505 به‌عنوان فرستنده یا شماره ارائه‌شده در پنل خود استفاده کنید"
+      ],
+      "verification-code without %": [
+        "verification-code بدون علامت %"
       ]
     }
   }

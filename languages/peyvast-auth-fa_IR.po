@@ -2797,6 +2797,15 @@ msgstr "در صورت غیرفعال بودن، هیچ مقدار user_id در �
 msgid "user_id storage target"
 msgstr "محل ذخیره user_id"
 
+msgid "Active SMS provider"
+msgstr "ارائه‌دهنده پیامک فعال"
+
+msgid "Use +983000505 as sender or number provided from your panel"
+msgstr "از +983000505 به‌عنوان فرستنده یا شماره ارائه‌شده در پنل خود استفاده کنید"
+
+msgid "verification-code without %"
+msgstr "verification-code بدون علامت %"
+
 #~ msgid ""
 #~ "Authentication delivery is temporarily unavailable. Please try again in a "
 #~ "few minutes."

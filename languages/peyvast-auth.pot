@@ -2698,3 +2698,12 @@ msgstr ""
 
 msgid "Validation and Errors"
 msgstr ""
+
+msgid "Active SMS provider"
+msgstr ""
+
+msgid "Use +983000505 as sender or number provided from your panel"
+msgstr ""
+
+msgid "verification-code without %"
+msgstr ""

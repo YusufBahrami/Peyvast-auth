@@ -974,12 +974,19 @@ final class SettingsPage {
 		);
 		self::card_start( __( 'SMS providers', 'peyvast-auth' ), __( 'One active provider with its own credentials.', 'peyvast-auth' ) );
 		echo '<p class="peyvast-auth-help">' . esc_html__( 'For automatic one-time code filling, your message must include the code after the domain; for example: @website.com #Code.', 'peyvast-auth' ) . '</p>';
-		echo '<div class="peyvast-auth-provider-picker" data-peyvast-auth-provider-picker>';
+		$active_provider    = (string) ( $s['providers']['sms']['active'] ?? 'none' );
+		$select_id          = 'peyvast-auth-active-sms-provider';
+		$active_description = (string) ( $providers[ $active_provider ][1] ?? '' );
+		echo '<div class="peyvast-auth-field peyvast-auth-provider-picker" data-peyvast-auth-provider-picker>';
+		echo '<div class="peyvast-auth-field__head"><label for="' . esc_attr( $select_id ) . '">' . esc_html__( 'Active SMS provider', 'peyvast-auth' ) . '</label></div>';
+		echo '<div class="peyvast-auth-field__control">';
+		echo '<select class="peyvast-auth-select" id="' . esc_attr( $select_id ) . '" name="peyvast_auth_settings[providers][sms][active]" data-peyvast-auth-provider-value>';
 		foreach ( $providers as $key => [$label, $description] ) {
-			$active = $s['providers']['sms']['active'] === $key;
-			echo '<button type="button" class="peyvast-auth-provider-choice ' . ( $active ? 'is-active' : '' ) . '" data-peyvast-auth-provider-select="' . esc_attr( $key ) . '" aria-pressed="' . ( $active ? 'true' : 'false' ) . '"><span class="peyvast-auth-provider-choice__radio"></span><span><strong>' . esc_html__( $label, 'peyvast-auth' ) . '</strong><small>' . esc_html__( $description, 'peyvast-auth' ) . '</small></span></button>';
+			echo '<option value="' . esc_attr( $key ) . '" data-description="' . esc_attr( $description ) . '"' . selected( $active_provider, $key, false ) . '>' . esc_html( $label ) . '</option>';
 		}
-		echo '</div><input type="hidden" name="peyvast_auth_settings[providers][sms][active]" value="' . esc_attr( $s['providers']['sms']['active'] ) . '" data-peyvast-auth-provider-value>';
+		echo '</select>';
+		echo '<p class="peyvast-auth-help" data-peyvast-auth-provider-description>' . esc_html( $active_description ) . '</p>';
+		echo '</div></div>';
 		$fields = array(
 			'kavenegar'                 => array(
 				'api_key'  => array( __( 'API Key', 'peyvast-auth' ), 'password' ),
@@ -1002,15 +1009,15 @@ final class SettingsPage {
 			'ippanel'                   => array(
 				'api_key'        => array( __( 'API Key', 'peyvast-auth' ), 'password' ),
 				'pattern_code'   => array( __( 'Pattern code', 'peyvast-auth' ), 'text' ),
-				'originator'     => array( __( 'Originator', 'peyvast-auth' ), 'text' ),
+				'originator'     => array( __( 'Originator', 'peyvast-auth' ), 'text', __( 'Use +983000505 as sender or number provided from your panel', 'peyvast-auth' ) ),
 				'parameter_name' => array( __( 'Pattern parameter name', 'peyvast-auth' ), 'text' ),
 			),
 			'ippanel_username_password' => array(
 				'username'     => array( __( 'Username', 'peyvast-auth' ), 'text' ),
 				'password'     => array( __( 'Password', 'peyvast-auth' ), 'password' ),
-				'from'         => array( __( 'From', 'peyvast-auth' ), 'text' ),
+				'from'         => array( __( 'From', 'peyvast-auth' ), 'text', __( 'Use +983000505 as sender or number provided from your panel', 'peyvast-auth' ) ),
 				'pattern_code' => array( __( 'Pattern code', 'peyvast-auth' ), 'text' ),
-				'input_name'   => array( __( 'Pattern variable name', 'peyvast-auth' ), 'text' ),
+				'input_name'   => array( __( 'Pattern variable name', 'peyvast-auth' ), 'text', __( 'verification-code without %', 'peyvast-auth' ) ),
 			),
 			'farazsms'                  => array(
 				'api_key'        => array( __( 'API Key', 'peyvast-auth' ), 'password' ),
@@ -1027,9 +1034,11 @@ final class SettingsPage {
 			} else {
 				echo '<div class="peyvast-auth-provider-panel__head"><div><h3>' . esc_html__( $label, 'peyvast-auth' ) . '</h3><p>' . esc_html__( $description, 'peyvast-auth' ) . '</p></div><span class="peyvast-auth-chip">SMS</span></div><div class="peyvast-auth-grid peyvast-auth-grid--2">';
 				foreach ( $fields[ $provider ] as $fieldKey => $definition ) {
-					[$fieldLabel, $inputType] = $definition;
-					$stored                   = (string) ( $s['providers']['sms_credentials'][ $provider ][ $fieldKey ] ?? '' );
-					$fieldName                = 'peyvast_auth_settings[providers][sms_credentials][' . $provider . '][' . $fieldKey . ']';
+					$fieldLabel = $definition[0];
+					$inputType  = $definition[1];
+					$fieldHelp  = $definition[2] ?? '';
+					$stored     = (string) ( $s['providers']['sms_credentials'][ $provider ][ $fieldKey ] ?? '' );
+					$fieldName  = 'peyvast_auth_settings[providers][sms_credentials][' . $provider . '][' . $fieldKey . ']';
 					if ( strpos( $inputType, 'select:' ) === 0 ) {
 						$parts   = explode( '|', substr( $inputType, 7 ) );
 						$options = array();
@@ -1038,9 +1047,10 @@ final class SettingsPage {
 								$options[ $parts[ $i ] ] = $parts[ $i + 1 ];
 							}
 						}
-						self::field( $fieldLabel, $fieldName, $stored, 'select', '', array( 'options' => $options ) );
+						self::field( $fieldLabel, $fieldName, $stored, 'select', $fieldHelp, array( 'options' => $options ) );
 					} else {
-						self::field( $fieldLabel, $fieldName, $inputType === 'password' ? '' : $stored, $inputType, $inputType === 'password' ? __( 'Leave blank to keep the saved secret.', 'peyvast-auth' ) : '' );
+						$help = $fieldHelp !== '' ? $fieldHelp : ( $inputType === 'password' ? __( 'Leave blank to keep the saved secret.', 'peyvast-auth' ) : '' );
+						self::field( $fieldLabel, $fieldName, $inputType === 'password' ? '' : $stored, $inputType, $help );
 					}
 				}
 				echo '</div>';
